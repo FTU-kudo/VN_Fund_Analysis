@@ -1,4 +1,4 @@
-# Thay đổi danh mục quỹ mở — 2026-11-21
+# Thay đổi danh mục quỹ mở — 2026-11-22
 
 - Quỹ kiểm tra đầy đủ: **73/73** (lỗi: 0; ghi một phần: 0)
 - Quỹ có vị thế Top-N thay đổi: **0** | Ghi mốc lần đầu: 0
