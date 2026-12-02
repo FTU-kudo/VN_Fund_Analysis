@@ -1,3 +1,4 @@
+// tests/test_dashboard_ui.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
@@ -573,4 +574,49 @@ test('redesigned overview keeps quality, workflow and NAV time semantics honest'
   assert.match(unknown, /Cảnh báo chất lượng[\s\S]*?Chưa có dữ liệu/);
   data.datasets.funds.status = 'unavailable';
   assert.match(renderOverview(data), /overview-alert--error/);
+});
+
+
+test('overview offers accessible bilingual explanations and a reversible notice', async () => {
+  const {renderOverview, renderOverviewEnglish} = await import('../dashboard/app.mjs');
+  const data = {datasets: {data_quality_summary: {status:'available',record_count:1,summary:{datasets:[{dataset:'funds',status:'available',observed_rows:3,latest_date:'2024-01-01'}],issues:[]}}}};
+  const en = renderOverviewEnglish(data);
+  const vi = renderOverview(data);
+  for (const html of [en, vi]) {
+    assert.equal((html.match(/class="overview-metric overview-metric--/g) || []).length, 8);
+    assert.equal((html.match(/class="metric-help"/g) || []).length, 8);
+    assert.equal((html.match(/class="overview-shortcut /g) || []).length, 4);
+    assert.match(html, /data-action="dismiss-overview-alert"/);
+    assert.match(html, /data-action="restore-overview-alert" hidden/);
+    assert.match(html, /aria-describedby="overview-info-funds"/);
+    assert.match(html, /class="overview-cell-status"/);
+    assert.match(html, /class="numeric">3<\/td><td class="numeric">/);
+  }
+  assert.match(en, /aria-label="About Funds in catalogue"/);
+  assert.match(en, /aria-label="Quick research actions"/);
+  assert.match(vi, /aria-label="Thu gọn cảnh báo"/);
+});
+
+test('notice collapse and restore transfer keyboard focus', async () => {
+  const old = {window:globalThis.window,document:globalThis.document,history:globalThis.history,fetch:globalThis.fetch,localStorage:globalThis.localStorage};
+  const handlers = {};
+  const nodes = Object.fromEntries(['app','load-alert','page-title','footer-generated'].map(id => [id,{innerHTML:'',textContent:'',setAttribute(){}}]));
+  let focused = '';
+  const close = {focus(){focused = 'close';}};
+  const alert = {hidden:false, querySelector:()=>close};
+  const restore = {hidden:true, focus(){focused = 'restore';}};
+  globalThis.localStorage = {getItem:()=>null,setItem(){}};
+  globalThis.window = {location:new URL('https://example.test/?view=overview'),addEventListener(){},matchMedia:()=>({matches:true})};
+  globalThis.history = {replaceState(){},pushState(){}};
+  globalThis.document = {documentElement:{lang:''},getElementById:id=>nodes[id],querySelectorAll:()=>[],querySelector:sel=>sel === '[data-overview-alert]' ? alert : sel === '[data-action="restore-overview-alert"]' ? restore : null,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+  globalThis.fetch = async url => String(url).includes('manifest.json') ? new Response(JSON.stringify({schema_version:'1.0.0',datasets:{},source_coverage:{data_directory_exists:true}}),{status:200}) : new Response('',{status:404});
+  try {
+    await import('../dashboard/app.mjs?notice-test');
+    await new Promise(resolve=>setImmediate(resolve));
+    const click = action => handlers.click({target:{closest:sel=>sel === '[data-action]' ? {dataset:{action}} : null}});
+    click('dismiss-overview-alert');
+    assert.equal(alert.hidden,true); assert.equal(restore.hidden,false); assert.equal(focused,'restore');
+    click('restore-overview-alert');
+    assert.equal(alert.hidden,false); assert.equal(restore.hidden,true); assert.equal(focused,'close');
+  } finally { for (const [key,value] of Object.entries(old)) {if (value === undefined) delete globalThis[key]; else globalThis[key]=value;} }
 });

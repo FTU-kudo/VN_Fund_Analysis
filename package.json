@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "build:styles": "tailwindcss -c tailwind.config.cjs -i dashboard/tailwind.css -o dashboard/tailwind.generated.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

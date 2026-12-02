@@ -1,3 +1,4 @@
+<!-- README.en.md -->
 🇬🇧 **English** | 🇻🇳 [Tiếng Việt](README.md)
 
 # VN_Fund_Analysis
@@ -103,3 +104,7 @@ Unit tests use deterministic temporary fixtures rather than requiring the real g
 ### Yuanta checkpoint safeguards
 
 The scanner stages a batch and rejects publication when any ticker has an endpoint error or would lose or revise existing historical data. Even valid corrections/corporate actions can stop the batch; investigate and back up before versioning them. Incremental price requests use checkpoint dates, while foreign chart requests use the full configured window (2010 by default). Module-only or no-intraday scans cannot replace a full checkpoint; use separate data and static directories for experiments. Limited workflow scopes produce artifacts only, not shared cache or Pages. Actions incremental requires a restored baseline with all universe checkpoint and bundle files; a full scan without a baseline produces artifacts only. Run only one local writer; file promotion is not batch-atomic if the process or machine is interrupted. Actions caches can be evicted and are not durable backups. Empty data can be legitimate; a successful job is not proof of completeness or source freshness.
+
+### Dashboard styles build
+
+The dashboard is static; `dashboard/tailwind.generated.css` is precompiled and does not require a CDN at runtime. After changing Tailwind classes in `dashboard/index.html` or the modules, run `npm ci` and `npm run build:styles`, then update the generated CSS file. Tailwind uses the `tw-` prefix and disables preflight to protect existing views. The Pages workflow verifies the generated CSS before exporting and deploying.

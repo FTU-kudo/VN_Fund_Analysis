@@ -1,3 +1,4 @@
+<!-- README.md -->
 🇻🇳 **Tiếng Việt** | 🇬🇧 [English](README.en.md)
 
 # VN_Fund_Analysis
@@ -262,3 +263,7 @@ Dòng log `NAV history` và `data/last_run.json` (khi không dry-run) ghi riêng
 ### Dung lượng và workflow
 
 Kiểm thử đơn vị dùng dữ liệu cố định trong thư mục tạm, không bắt archive thật luôn nằm dưới một kích thước dự phóng cố định. Bước `check_data_budget.py` vẫn kiểm tra archive thật: vượt ngưỡng cảnh báo hiện tại hoặc dự phóng trả `warn` (exit 0); vượt ngưỡng lỗi dung lượng hiện tại, ngưỡng tệp đơn, hoặc còn provenance NAV từng điểm trả `fail` (exit 1). Ngưỡng không được nâng tự động. Mô hình tăng trưởng là ước tính theo `modeled_funds_count` (mặc định 69), không phải số quỹ thực tế hoặc dự báo bảo đảm. Cần theo dõi cảnh báo ngay cả khi workflow xanh.
+
+### Build giao diện Dashboard
+
+Dashboard là website tĩnh; `dashboard/tailwind.generated.css` được biên dịch sẵn, không cần CDN khi chạy. Sau khi sửa class Tailwind trong `dashboard/index.html` hoặc các module, chạy `npm ci` rồi `npm run build:styles` và cập nhật file CSS được tạo. Tailwind dùng prefix `tw-` và tắt preflight để không thay đổi các view hiện có. Workflow Pages kiểm tra CSS đã cập nhật trước khi export và triển khai.

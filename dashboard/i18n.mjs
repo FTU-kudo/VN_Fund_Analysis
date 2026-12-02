@@ -1,3 +1,4 @@
+// dashboard/i18n.mjs
 export const SUPPORTED_LANGS = ['vi', 'en'];
 export const DEFAULT_LANG = 'vi';
 export const LANG_STORAGE_KEY = 'vnfa-lang-v1';
@@ -185,6 +186,7 @@ export const UI_STRINGS = {
     nav_quality: 'Chất lượng dữ liệu',
     nav_pipeline: 'Sức khỏe pipeline',
     nav_methodology: 'Phương pháp',
+    privacy_label: 'Lưu ý pháp lý',
     privacy_note: 'Dữ liệu là quan sát và suy luận nghiên cứu — không phải khuyến nghị đầu tư.',
     github_link: 'Mã nguồn dự án',
     static_badge: 'Dữ liệu tĩnh · không gọi nguồn live',
@@ -230,6 +232,7 @@ export const UI_STRINGS = {
     nav_quality: 'Data Quality',
     nav_pipeline: 'Pipeline Health',
     nav_methodology: 'Methodology',
+    privacy_label: 'Legal notice',
     privacy_note: 'Data represents research observations and inferences — not investment recommendations.',
     github_link: 'Source repository',
     static_badge: 'Static artifacts · zero live network calls',

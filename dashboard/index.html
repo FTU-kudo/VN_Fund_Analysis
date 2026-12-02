@@ -1,3 +1,4 @@
+<!-- dashboard/index.html -->
 <!doctype html>
 <html lang="vi">
 <head>
@@ -6,6 +7,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Bảng điều khiển nghiên cứu quỹ và cổ phiếu Việt Nam — minh bạch nguồn, thời điểm và giới hạn dữ liệu.">
   <title>VN Fund Research — Dashboard</title>
+  <link rel="stylesheet" href="./tailwind.generated.css">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -31,7 +33,7 @@
         <a href="?view=methodology" data-route data-view="methodology"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span><span data-i18n="nav_methodology">Phương pháp</span></a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="privacy-note"><span class="note-icon" aria-hidden="true">i</span><p data-i18n="privacy_note">Dữ liệu là quan sát và suy luận nghiên cứu — không phải khuyến nghị đầu tư.</p></div>
+        <details class="privacy-note"><summary aria-label="Lưu ý pháp lý" data-i18n-aria="privacy_label"><span class="note-icon" aria-hidden="true">i</span><span data-i18n="privacy_label">Lưu ý pháp lý</span></summary><p data-i18n="privacy_note">Dữ liệu là quan sát và suy luận nghiên cứu — không phải khuyến nghị đầu tư.</p></details>
         <a class="github-link" href="https://github.com/FTU-kudo/VN_Fund_Analysis" target="_blank" rel="noreferrer"><span data-i18n="github_link">Mã nguồn dự án</span> <span aria-hidden="true">↗</span></a>
       </div>
     </aside>
