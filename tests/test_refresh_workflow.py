@@ -49,3 +49,13 @@ def test_budget_failure_never_commits_data_to_main():
     commit = daily.split('- name: Commit data', 1)[1].split('- name:', 1)[0]
     assert "steps.budget.outcome == 'success'" in commit
     assert 'BUDGET_OUTCOME' in daily
+
+
+def test_pages_and_scanner_use_same_cache_paths():
+    scanner = (WORKFLOWS / 'yuanta_scan.yml').read_text(encoding='utf-8')
+    pages = (WORKFLOWS / 'pages.yml').read_text(encoding='utf-8')
+    paths = "path: |\n            data/yuanta/checkpoints\n            dashboard/data/yuanta"
+    restore = scanner.split('- name: Restore cached Yuanta checkpoints and static bundles', 1)[1].split('- name:', 1)[0]
+    save = scanner.split('- name: Save updated Yuanta checkpoints and static bundles to Actions cache', 1)[1].split('- name:', 1)[0]
+    page_restore = pages.split('- name: Restore latest Yuanta static stock bundles (if scanned)', 1)[1].split('- name:', 1)[0]
+    assert all(paths in step for step in (restore, save, page_restore))
