@@ -18,7 +18,7 @@ dashboard tĩnh trên GitHub Pages, scanner Yuanta YSradar. Điểm mạnh: tác
 | G5 | Danh mục trái phiếu không có kỳ hạn/coupon/đảm bảo | `bonds/*.csv` chỉ có weight, volume, asset_value, industry | Chưa tính được Duration/YTM/DV01 |
 | G6 | Danh mục chỉ Top-10 (phủ trung vị ~49% NAV với cổ phiếu (0–64%), ~43% với trái phiếu (4–97%)) | cột `coverage` | Mọi thước đo danh mục là "trong phần công bố" |
 
-Giả thuyết cho G1 (CHƯA kiểm chứng, cần chạy live): endpoint `get-nav-history` với `isAllData=1` có thể bỏ qua `fromDate/toDate` hoặc nguồn cache.
+Quan sát cho G1: collector gửi `fromDate=ngày nguồn cuối` nhưng nhận lại cả lịch sử (~47k dòng "out of range"), nên `isAllData=1` đang bỏ qua khoảng ngày; đồng thời không có dòng nào mới hơn 31/10/2025. Nguyên nhân phía nguồn (ngừng cập nhật, cache hay đổi định dạng ngày) CHƯA kiểm chứng.
 Cách kiểm: `scripts/diagnose_sources.py` hoặc gọi thử một quỹ với `isAllData=0` + khoảng ngày; so với trang NAV của công ty quản lý quỹ.
 Nếu Fmarket thực sự dừng, cần nguồn thay thế (công bố NAV chính thức của từng công ty quản lý quỹ, hoặc vnstock `Fund`), nạp qua một adapter riêng,
 vẫn giữ nguyên tắc không ghép snapshot với lịch sử.
@@ -54,6 +54,7 @@ kịch bản parallel shift / spread widening. Hiện chỉ có tập trung issu
 | `scripts/run_analysis.py` | Chạy tất cả → `reports/analysis/*.csv` + `latest.md` |
 | `tests/test_analytics.py` | 17 test offline (dữ liệu tổng hợp) |
 | `.github/workflows/analysis.yml` | Chạy sau Daily/Refresh, xuất artifact |
+| `.github/workflows/collect_market.yml` | Chạy tay: thu giá ETF/chỉ số, commit `data/market/prices.csv` (mặc định dry-run) |
 
 Chạy local: `pip install -r requirements.txt && python scripts/run_analysis.py --rf 0.045 && python -m pytest tests/test_analytics.py -q`.
 
