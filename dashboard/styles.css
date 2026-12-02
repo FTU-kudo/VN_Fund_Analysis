@@ -1,3 +1,4 @@
+/* dashboard/styles.css */
 :root {
   color-scheme: light;
   --ink: #172b36;
@@ -724,3 +725,62 @@ td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; 
 .overview-page .panel-header p, .overview-limitations .compact-list { color: #5c737b; }
 .overview-datasets th { color: #5c7279; }
 .overview-datasets .table-status { color: #566f74; }
+
+/* Compact overview, with disclosures accessible by keyboard and touch. */
+.topbar { min-height: 60px; padding-block: 9px; }
+#app { padding-top: 18px; }
+.overview-page .page-intro { margin-bottom: 12px; }
+.overview-page .page-intro h2 { font-size: clamp(22px, 2vw, 27px); margin: 2px 0 3px; }
+.overview-page .page-intro p { line-height: 1.4; }
+.overview-quick-actions { margin: 0 0 12px; }
+.overview-quick-label { color: #64748b; font-size: 10px; font-weight: 750; letter-spacing: .08em; margin-right: 3px; }
+.overview-shortcut { width: auto; padding: 6px 9px; gap: 7px; background: white; }
+.overview-shortcut-icon { width: 24px; height: 24px; flex-basis: 24px; border: 0; }
+.overview-shortcut-icon svg { width: 15px; height: 15px; }
+.overview-shortcut-copy { flex: initial; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.overview-alert { margin-bottom: 14px; padding: 8px 11px; gap: 9px; }
+.overview-alert[hidden], .overview-alert-restore[hidden] { display: none; }
+.overview-alert-icon { width: 26px; height: 26px; flex-basis: 26px; }
+.overview-alert-copy strong, .overview-alert-copy span { display: inline; font-size: 11px; line-height: 1.45; }
+.overview-alert-copy span { margin-left: 6px; }
+.overview-alert-close, .overview-alert-restore { border: 0; border-radius: 6px; background: transparent; color: inherit; font-weight: 700; }
+.overview-alert-close { min-height: 32px; width: 32px; font-size: 20px; }
+.overview-alert-close:hover, .overview-alert-restore:hover { background: rgb(0 0 0 / 6%); }
+.overview-alert-restore { color: #735210; margin-bottom: 10px; padding: 4px 8px; font-size: 11px; }
+.overview-metric { position: relative; }
+.overview-metric-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+.metric-help { position: relative; flex: 0 0 auto; }
+.metric-help summary { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #a8bac1; border-radius: 50%; color: #526a73; font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; }
+.metric-help summary::-webkit-details-marker, .privacy-note summary::-webkit-details-marker { display: none; }
+.metric-tooltip { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: min(250px, 65vw); padding: 10px 12px; border-radius: 8px; background: #1e293b; color: #fff; box-shadow: 0 8px 24px #0f172a33; font-size: 12px; line-height: 1.45; }
+.metric-help:not([open]) .metric-tooltip { display: none; }
+.overview-status-grid .overview-metric { border-left: 3px solid #94a3b8; }
+.overview-status-grid .overview-metric--warning { border-left-color: #d99416; }
+.overview-status-grid .overview-metric--success { border-left-color: #059669; }
+.overview-status-grid .overview-metric--error { border-left-color: #dc5c50; }
+.primary-nav a[aria-current="page"] { position: relative; }
+.primary-nav a[aria-current="page"]::before { content: ''; position: absolute; inset: 8px auto 8px 0; width: 3px; border-radius: 3px; background: #059669; }
+.privacy-note { display: block; padding: 0; border: 0; background: transparent; }
+.privacy-note summary { display: flex; align-items: center; gap: 7px; width: fit-content; color: #526a73; font-size: 11px; cursor: pointer; list-style: none; }
+.privacy-note p { margin: 8px 0 0; }
+.overview-datasets th:nth-child(2), .overview-cell-status { text-align: center; }
+.overview-datasets td.numeric, .overview-datasets th.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.overview-datasets tbody tr:hover { background: #f8fafc; }
+.overview-datasets td, .overview-datasets th { padding-block: 12px; }
+.metric-help summary:focus-visible, .privacy-note summary:focus-visible, .overview-alert-close:focus-visible, .overview-alert-restore:focus-visible { outline: 3px solid #0f766e; outline-offset: 3px; }
+@media (max-width: 720px) {
+  .topbar { min-height: 58px; }
+  #app { padding-top: 14px; }
+  .overview-page .page-intro h2 { font-size: 22px; }
+  .overview-alert-copy { flex: 1 1 65%; }
+  .overview-alert-link { margin-left: 35px; }
+  .sidebar-bottom { display: block; margin-top: 8px; padding-top: 8px; }
+}
+.overview-shortcut { min-height: 38px; }
+.metric-tooltip { left: 0; right: auto; }
+.overview-metric:nth-child(4n) .metric-tooltip { left: auto; right: 0; }
+@media (max-width: 960px) {
+  .overview-metric:nth-child(even) .metric-tooltip { left: auto; right: 0; }
+  .overview-metric:nth-child(odd) .metric-tooltip { left: 0; right: auto; }
+}

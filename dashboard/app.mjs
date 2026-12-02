@@ -1,3 +1,4 @@
+// dashboard/app.mjs
 import { getLang, setLang, t, formatDate, formatNumber, formatInteger, formatPercentFraction, formatSignedPercentFraction, formatSignedPercentPoints, translateMacroGroup, translateSubGroup } from './i18n.mjs';
 
 import {
@@ -487,13 +488,14 @@ const OVERVIEW_ICONS = {
 function overviewIcon(name) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OVERVIEW_ICONS[name] || OVERVIEW_ICONS.info}</svg>`;
 }
-function overviewMetric(label, value, basis, iconName, tone = 'core') {
-  // Missing values are not successful/zero observations, including core metrics.
+function overviewMetric(label, value, basis, iconName, tone = 'core', lang = 'vi') {
   if (['core', 'neutral'].includes(tone) && ['Chưa có dữ liệu', 'Not available'].includes(value)) tone = 'muted';
-  return `<article class="overview-metric overview-metric--${tone}"><div class="overview-metric-top"><span class="overview-metric-label">${esc(label)}</span><span class="overview-metric-icon">${overviewIcon(iconName)}</span></div><div class="overview-metric-value">${esc(value)}</div><p class="overview-metric-basis">${esc(basis)}</p></article>`;
+  const tooltipId = `overview-info-${iconName}`;
+  const infoLabel = lang === 'en' ? `About ${label}` : `Giải thích: ${label}`;
+  return `<article class="overview-metric overview-metric--${tone} tw-bg-white tw-border tw-border-slate-200 tw-rounded-xl tw-shadow-sm"><div class="overview-metric-top"><span class="overview-metric-label">${esc(label)}</span><span class="overview-metric-icon" aria-hidden="true">${overviewIcon(iconName)}</span></div><div class="overview-metric-bottom"><div class="overview-metric-value">${esc(value)}</div><details class="metric-help"><summary aria-label="${esc(infoLabel)}" aria-describedby="${tooltipId}">?</summary><span class="metric-tooltip" id="${tooltipId}">${esc(basis)}</span></details></div></article>`;
 }
 function overviewShortcut(view, iconName, label, description) {
-  return `<a class="overview-shortcut" href="?view=${esc(view)}" data-route><span class="overview-shortcut-icon">${overviewIcon(iconName)}</span><span class="overview-shortcut-copy"><strong>${esc(label)}</strong><small>${esc(description)}</small></span><span class="overview-shortcut-arrow">${overviewIcon('arrow')}</span></a>`;
+  return `<a class="overview-shortcut tw-inline-flex tw-items-center tw-gap-2" href="?view=${esc(view)}" data-route title="${esc(description)}"><span class="overview-shortcut-icon" aria-hidden="true">${overviewIcon(iconName)}</span><span class="overview-shortcut-copy"><strong>${esc(label)}</strong><span class="sr-only"> — ${esc(description)}</span></span></a>`;
 }
 function renderOverviewPage(data, lang) {
   const en = lang === 'en';
@@ -552,12 +554,12 @@ function renderOverviewPage(data, lang) {
     : `${en ? 'Latest request' : 'Request gần nhất'}: ${activity}`;
   const datasetRows = (quality.datasets || []).slice(0, 8).map(item => {
     const fresh = formatFreshness(item, lang);
-    return `<tr><td><span class="mono">${esc(item.dataset)}</span></td><td>${badge(statusText(item.status, lang), statusTone(item.status))}</td><td class="numeric">${item.observed_rows == null ? missing : int(item.observed_rows)}</td><td>${item.latest_date ? esc(date(item.latest_date)) : (en ? 'Not recorded' : 'Chưa ghi nhận')}</td><td>${badge(fresh.label, fresh.tone, fresh.detail)}</td></tr>`;
+    return `<tr><td><span class="mono">${esc(item.dataset)}</span></td><td class="overview-cell-status">${badge(statusText(item.status, lang), statusTone(item.status))}</td><td class="numeric">${item.observed_rows == null ? missing : int(item.observed_rows)}</td><td class="numeric">${item.latest_date ? esc(date(item.latest_date)) : (en ? 'Not recorded' : 'Chưa ghi nhận')}</td><td>${badge(fresh.label, fresh.tone, fresh.detail)}</td></tr>`;
   }).join('');
   const table = datasetRows ? tableHtml([
     {key:'dataset',label:'Dataset',sortable:false}, {key:'status',label:en ? 'Status' : 'Trạng thái',sortable:false},
     {key:'observed_rows',label:en ? 'Rows read' : 'Số dòng đã đọc',numeric:true,sortable:false},
-    {key:'latest_date',label:en ? 'Latest date' : 'Ngày cuối',sortable:false}, {key:'freshness_assessment',label:'Freshness',sortable:false},
+    {key:'latest_date',label:en ? 'Latest date' : 'Ngày cuối',numeric:true,sortable:false}, {key:'freshness_assessment',label:'Freshness',sortable:false},
   ], datasetRows, {focusable: true}) : emptyPanel(en ? 'No inventory' : 'Chưa có inventory', en ? 'Dataset metadata is not available.' : 'Manifest không có metadata dataset.', '⌁');
   const intro = pageIntro(en ? 'OVERVIEW' : 'TỔNG QUAN', en ? 'Fund research data' : 'Nền dữ liệu nghiên cứu quỹ', en
     ? 'Explore saved data, provenance and limitations. This research tool does not rank funds or provide investment recommendations.'
@@ -572,24 +574,26 @@ function renderOverviewPage(data, lang) {
     ? '<ul class="compact-list"><li>Holdings changes do not prove transactions.</li><li>Provider and mirror data are not independently verified.</li><li>Workflow outcomes require sanitized status records.</li><li>Yuanta stock data is available only when a static snapshot has been synced.</li></ul>'
     : '<ul class="compact-list"><li>Dữ liệu công ty, định giá và thị trường chỉ có khi snapshot Yuanta được đồng bộ.</li><li>Thay đổi holdings không chứng minh giao dịch.</li><li>Fmarket/mirror chưa được xác minh độc lập.</li><li>Kết quả workflow được xác minh (nếu có) là lịch sử; không bảo đảm dữ liệu hiện tại.</li></ul>';
   return `<div class="overview-page">${intro}
-    <div class="overview-alert overview-alert--${alertTone}" role="status"><span class="overview-alert-icon">${overviewIcon(alertTone === 'info' ? 'info' : 'warning')}</span><div class="overview-alert-copy"><strong>${esc(alertTitle)}</strong><p>${esc(alertDetail)}</p></div><a href="?view=quality" data-route class="overview-alert-link">${en ? 'View data quality' : 'Xem chất lượng dữ liệu'} ${overviewIcon('arrow')}</a></div>
+    <nav class="overview-quick-actions tw-flex tw-flex-wrap tw-items-center tw-gap-2" aria-label="${en ? 'Quick research actions' : 'Thao tác nghiên cứu nhanh'}"><span class="overview-quick-label">${en ? 'QUICK ACTIONS' : 'THAO TÁC NHANH'}</span>${shortcuts}</nav>
+    <div class="overview-alert overview-alert--${alertTone}" role="status" data-overview-alert><span class="overview-alert-icon" aria-hidden="true">${overviewIcon(alertTone === 'info' ? 'info' : 'warning')}</span><div class="overview-alert-copy"><strong>${esc(alertTitle)}</strong><span>${esc(alertDetail)}</span></div><a href="?view=quality" data-route class="overview-alert-link">${en ? 'View data quality' : 'Xem chất lượng dữ liệu'} ${overviewIcon('arrow')}</a><button class="overview-alert-close" type="button" data-action="dismiss-overview-alert" aria-label="${en ? 'Collapse alert' : 'Thu gọn cảnh báo'}" title="${en ? 'Collapse alert' : 'Thu gọn cảnh báo'}">×</button></div>
+    <button type="button" class="overview-alert-restore" data-action="restore-overview-alert" hidden>${en ? 'Show data notice' : 'Hiển thị thông báo dữ liệu'}</button>
     <div class="overview-section-label"><span>${en ? 'DATA AT A GLANCE' : 'DỮ LIỆU TỔNG QUAN'}</span><span>${en ? 'Static archive' : 'Archive tĩnh'}</span></div>
     <div class="overview-core-grid">
-      ${overviewMetric(en ? 'Funds in catalogue' : 'Quỹ có trong catalogue', funds.record_count == null ? missing : int(funds.record_count), en ? 'Observed fund codes in funds.csv' : 'Căn cứ: funds.csv / mã quỹ thực sự quan sát', 'funds')}
-      ${overviewMetric(en ? 'Funds with holdings snapshots' : 'Quỹ có snapshot danh mục', holdings.record_count == null ? missing : int(currentFundCount), en ? 'Latest saved snapshot; Top-N is not a complete portfolio' : 'Snapshot cuối đã lưu; Top-N không phải danh mục đầy đủ', 'holdings')}
-      ${overviewMetric(en ? 'Latest NAV date' : 'Ngày NAV quan sát gần nhất', latest ? date(latest) : missing, basis, 'calendar')}
-      ${overviewMetric(en ? 'Latest holdings snapshot rows' : 'Dòng holdings snapshot gần nhất', holdings.record_count == null ? missing : int(holdings.record_count), en ? 'Latest snapshot per fund and source scope' : 'Chỉ snapshot mới nhất theo fund/source scope', 'rows')}
+      ${overviewMetric(en ? 'Funds in catalogue' : 'Quỹ có trong catalogue', funds.record_count == null ? missing : int(funds.record_count), en ? 'Observed fund codes in funds.csv' : 'Căn cứ: funds.csv / mã quỹ thực sự quan sát', 'funds', 'core', lang)}
+      ${overviewMetric(en ? 'Funds with holdings snapshots' : 'Quỹ có snapshot danh mục', holdings.record_count == null ? missing : int(currentFundCount), en ? 'Latest saved snapshot; Top-N is not a complete portfolio' : 'Snapshot cuối đã lưu; Top-N không phải danh mục đầy đủ', 'holdings', 'core', lang)}
+      ${overviewMetric(en ? 'Latest NAV date' : 'Ngày NAV quan sát gần nhất', latest ? date(latest) : missing, basis, 'calendar', 'core', lang)}
+      ${overviewMetric(en ? 'Latest holdings snapshot rows' : 'Dòng holdings snapshot gần nhất', holdings.record_count == null ? missing : int(holdings.record_count), en ? 'Latest snapshot per fund and source scope' : 'Chỉ snapshot mới nhất theo fund/source scope', 'rows', 'core', lang)}
     </div>
     <div class="overview-section-label overview-section-label--status"><span>${en ? 'STATUS & QUALITY' : 'TRẠNG THÁI & CHẤT LƯỢNG'}</span><span>${en ? 'Observed and inferred' : 'Quan sát & suy luận'}</span></div>
     <div class="overview-status-grid">
-      ${overviewMetric(en ? 'Portfolio events in export' : 'Portfolio events trong export', events.record_count == null ? missing : int(events.record_count), events.status === 'missing' ? (en ? 'Changes require comparable snapshots and a persisted event journal; missing is not zero' : 'Cần snapshot so sánh và journal được lưu; thiếu không có nghĩa là không giao dịch') : (en ? 'Observed or inferred changes, not confirmed orders' : 'Quan sát/suy luận; không phải nhật ký lệnh xác nhận'), 'events', 'neutral')}
-      ${overviewMetric(en ? 'Quality warnings' : 'Cảnh báo chất lượng', warningValue, en ? 'Inventory findings are not proof of pipeline failure' : 'Finding ghi nhận trong inventory; không đồng nghĩa pipeline thất bại', 'warning', warningTone)}
-      ${overviewMetric(en ? 'Last verified workflow outcome' : 'Kết quả workflow đã xác minh', workflowValue, workflowBasis, status === 'success' ? 'check' : 'clock', workflowTone)}
-      ${overviewMetric(en ? 'Confirmed transactions' : 'Giao dịch đã xác nhận', missing, en ? 'No transaction-level blotter in this project' : 'Không có transaction-level blotter trong project hiện tại', 'info', 'muted')}
+      ${overviewMetric(en ? 'Portfolio events in export' : 'Portfolio events trong export', events.record_count == null ? missing : int(events.record_count), events.status === 'missing' ? (en ? 'Changes require comparable snapshots and a persisted event journal; missing is not zero' : 'Cần snapshot so sánh và journal được lưu; thiếu không có nghĩa là không giao dịch') : (en ? 'Observed or inferred changes, not confirmed orders' : 'Quan sát/suy luận; không phải nhật ký lệnh xác nhận'), 'events', 'neutral', lang)}
+      ${overviewMetric(en ? 'Quality warnings' : 'Cảnh báo chất lượng', warningValue, en ? 'Inventory findings are not proof of pipeline failure' : 'Finding ghi nhận trong inventory; không đồng nghĩa pipeline thất bại', 'warning', warningTone, lang)}
+      ${overviewMetric(en ? 'Last verified workflow outcome' : 'Kết quả workflow đã xác minh', workflowValue, workflowBasis, status === 'success' ? 'check' : 'clock', workflowTone, lang)}
+      ${overviewMetric(en ? 'Confirmed transactions' : 'Giao dịch đã xác nhận', missing, en ? 'No transaction-level blotter in this project' : 'Không có transaction-level blotter trong project hiện tại', 'info', 'muted', lang)}
     </div>
     <div class="overview-grid">
       ${panel(en ? 'Dataset status' : 'Tình trạng các bộ dữ liệu', en ? 'Inventory from existing files; missing does not mean zero.' : 'Kiểm kê từ tệp thực tế; “thiếu” không đồng nghĩa với giá trị bằng 0.', table + `<p class="overview-table-hint">${en ? 'Scroll horizontally to see all columns.' : 'Cuộn ngang để xem tất cả các cột.'}</p><a class="overview-panel-link" href="?view=quality" data-route>${en ? 'View all datasets' : 'Xem tất cả bộ dữ liệu'} ${overviewIcon('arrow')}</a>`, 'overview-datasets')}
-      <div class="stacked-panels">${panel(en ? 'Research shortcuts' : 'Lối tắt nghiên cứu', en ? 'Open a research view, not a trading signal.' : 'Mở một view dữ liệu, không phải tín hiệu giao dịch.', `<div class="overview-shortcuts">${shortcuts}</div>`, 'overview-shortcuts-panel')}${panel(en ? 'Current limitations' : 'Giới hạn hiện tại', en ? 'What the dashboard cannot conclude.' : 'Những gì dashboard không thể kết luận.', limits, 'overview-limitations')}</div>
+      ${panel(en ? 'Current limitations' : 'Giới hạn hiện tại', en ? 'What the dashboard cannot conclude.' : 'Những gì dashboard không thể kết luận.', limits, 'overview-limitations')}
     </div>
   </div>`;
 }
@@ -1413,6 +1417,17 @@ if (typeof document !== 'undefined') {
     if (page && !page.disabled) { updateParams({ page: page.dataset.page }); return; }
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'reload') { bootstrap(); return; }
+    if (action === 'dismiss-overview-alert' || action === 'restore-overview-alert') {
+      const alert = document.querySelector('[data-overview-alert]');
+      const restore = document.querySelector('[data-action="restore-overview-alert"]');
+      const collapsed = action === 'dismiss-overview-alert';
+      if (alert && restore) {
+        alert.hidden = collapsed;
+        restore.hidden = !collapsed;
+        (collapsed ? restore : alert.querySelector('.overview-alert-close'))?.focus();
+      }
+      return;
+    }
     if (action === 'clear-incompatible-compare') {
       const params = queryParams();
       const cleaned = sanitizeCompareSelection(records(window.__VNFA_DATA || { datasets: {} }, 'funds'), params.get('category') || '', params.get('a') || '', params.get('b') || '');

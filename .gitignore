@@ -1,3 +1,4 @@
+# .gitignore
 # Local dashboard exports and out-of-Git market data lake.
 /dashboard/data/
 /data/yuanta/
@@ -24,3 +25,6 @@ htmlcov/
 
 # OS metadata.
 .DS_Store
+
+# Local development dependencies.
+node_modules/
