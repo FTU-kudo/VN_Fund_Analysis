@@ -81,9 +81,10 @@ jobs:
           path: |
             data/yuanta/checkpoints
             dashboard/data/yuanta
-          key: yuanta-lake-v1-${{ github.run_id }}
+          key: yuanta-lake-v2-${{ github.run_id }}
           restore-keys: |
-            yuanta-lake-v1-
+            yuanta-lake-v2-
+            yuanta-lake-v1-44958957409
 
       - name: Run Yuanta 3-exchange scanner (Pages 1-5 + Parquet + .json.gz)
         env:
@@ -140,14 +141,15 @@ jobs:
           raise SystemExit(subprocess.call(cmd))
           PY
 
+      # Never make outputs from a failed job the latest restorable cache.
       - name: Save updated Yuanta checkpoints and static bundles to Actions cache
-        if: always()
+        if: success()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             data/yuanta/checkpoints
             dashboard/data/yuanta
-          key: yuanta-lake-v1-${{ github.run_id }}
+          key: yuanta-lake-v2-${{ github.run_id }}
 
       - name: Upload consolidated Parquet lake artifact
         if: always()

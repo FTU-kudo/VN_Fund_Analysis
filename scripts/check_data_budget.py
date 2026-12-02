@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vnfa.store import SEP, read_csv_safe  # noqa: E402
+from vnfa.provenance import observation_paths  # noqa: E402
 
 BYTES_PER_MB = 1_000_000
 
@@ -35,8 +36,7 @@ def evaluate_data_budget(
     largest_file, largest_bytes = max(sizes.items(), key=lambda kv: kv[1]) if sizes else (None, 0)
 
     point_level_nav_obs = 0
-    obs_path = root / "research_observations.csv"
-    if obs_path.exists():
+    for obs_path in observation_paths(root):
         obs = read_csv_safe(obs_path, sep=SEP, dtype=str)
         if {"dataset", "record_key", "coverage_type"}.issubset(obs.columns):
             nav_obs = obs[obs["dataset"].eq("nav_history")]
@@ -45,7 +45,7 @@ def evaluate_data_budget(
                     nav_obs["record_key"].fillna("").str.startswith("summary:")
                     | nav_obs["coverage_type"].fillna("").str.endswith("_summary")
                 )
-                point_level_nav_obs = int((~is_summary).sum())
+                point_level_nav_obs += int((~is_summary).sum())
 
     # Heuristic growth model; funds_count is an explicit assumption, not a census.
     # - Steady day (unchanged holdings/tables; daily source_runs + quality_reports + nav_snapshots + nav_snapshot obs):

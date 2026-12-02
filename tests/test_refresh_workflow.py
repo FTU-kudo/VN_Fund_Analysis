@@ -31,3 +31,21 @@ def test_pages_rebuilds_after_manual_refresh_and_only_deploys_outside_pr():
     assert "github.event.workflow_run.head_branch == github.event.repository.default_branch" in pages
     assert "github.event_name != 'pull_request'" in pages
     assert "--status-scope final_workflow --status-source github_event" in pages
+
+
+def test_failed_yuanta_scans_do_not_publish_new_shared_cache():
+    scanner = (WORKFLOWS / 'yuanta_scan.yml').read_text(encoding='utf-8')
+    pages = (WORKFLOWS / 'pages.yml').read_text(encoding='utf-8')
+    save_step = scanner.split('- name: Save updated Yuanta checkpoints and static bundles to Actions cache', 1)[1].split('- name:', 1)[0]
+    assert 'if: success()' in save_step
+    assert 'yuanta-lake-v2-' in save_step
+    for source in (scanner, pages):
+        assert 'yuanta-lake-v1-44958957409' in source
+        assert 'yuanta-lake-v1-\n' not in source
+
+
+def test_budget_failure_never_commits_data_to_main():
+    daily = (WORKFLOWS / 'daily.yml').read_text(encoding='utf-8')
+    commit = daily.split('- name: Commit data', 1)[1].split('- name:', 1)[0]
+    assert "steps.budget.outcome == 'success'" in commit
+    assert 'BUDGET_OUTCOME' in daily

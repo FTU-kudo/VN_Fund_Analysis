@@ -35,6 +35,21 @@ QUALITY_COLUMNS = [
 ]
 
 
+OBSERVATION_SHARD_DIR = "research_observations"
+OBSERVATION_SHARD_MAX_BYTES = 8_000_000
+
+
+def observation_paths(root: str | Path) -> list[Path]:
+    """Read old single-file archives and ordered lossless shards together."""
+    root = Path(root)
+    legacy = root / "research_observations.csv"
+    shard_root = root / OBSERVATION_SHARD_DIR
+    parts = sorted(shard_root.glob("part-*.csv"))
+    if legacy.exists() and (shard_root / "migration.json").exists():
+        raise ProvenanceSchemaError("Incomplete observation migration: original and migrated shards both exist; stop and recover before writing")
+    return ([legacy] if legacy.exists() else []) + parts
+
+
 class ProvenanceSchemaError(ValueError):
     """An existing provenance CSV has a different schema; no implicit migration is done."""
 
@@ -318,8 +333,14 @@ class ProvenanceStore:
         return frame
 
     def read_observations(self) -> pd.DataFrame:
-        path = self._path("research_observations.csv")
-        return read_csv_safe(path, sep=SEP, dtype=str) if path.exists() else pd.DataFrame(columns=OBSERVATION_COLUMNS)
+        paths = observation_paths(self.root)
+        if not paths:
+            return pd.DataFrame(columns=OBSERVATION_COLUMNS)
+        frames = []
+        for path in paths:
+            self._existing_ids(path, OBSERVATION_COLUMNS, "observation_id")
+            frames.append(read_csv_safe(path, sep=SEP, dtype=str))
+        return pd.concat(frames, ignore_index=True)
 
     def read_quality_reports(self) -> pd.DataFrame:
         path = self._path("quality_reports.csv")
@@ -366,14 +387,51 @@ class ProvenanceStore:
                 row["observation_id"] = hashlib.sha256(canonical_json(identity).encode("utf-8")).hexdigest()
             rows.append(row)
         incoming = pd.DataFrame(rows, columns=OBSERVATION_COLUMNS).drop_duplicates("observation_id", keep="first")
-        path = self._path("research_observations.csv")
-        known_ids = self._existing_ids(path, OBSERVATION_COLUMNS, "observation_id")
+        paths = observation_paths(self.root)
+        known_ids: set[str] = set()
+        for path in paths:
+            known_ids.update(self._existing_ids(path, OBSERVATION_COLUMNS, "observation_id"))
         if known_ids:
             incoming = incoming[~incoming.observation_id.isin(known_ids)]
         if incoming.empty:
             return 0
-        atomic_append_csv(incoming, path, sep=SEP)
-        self._record_appended_ids(path, "observation_id", incoming)
+        shard_dir = self.root / OBSERVATION_SHARD_DIR
+        if not shard_dir.is_dir():
+            # Backward compatible until an explicit migration is performed.
+            path = self._path("research_observations.csv")
+            atomic_append_csv(incoming, path, sep=SEP)
+            self._record_appended_ids(path, "observation_id", incoming)
+            return len(incoming)
+        parts = sorted(shard_dir.glob("part-*.csv"))
+        last_number = max((int(p.stem.split("-")[1]) for p in parts), default=0)
+        header_size = len(incoming.iloc[:0].to_csv(sep=SEP, index=False).encode("utf-8"))
+        plan: list[tuple[Path, pd.DataFrame]] = []
+        start = 0
+        while start < len(incoming):
+            if parts and not plan and parts[-1].stat().st_size < OBSERVATION_SHARD_MAX_BYTES:
+                target, used = parts[-1], parts[-1].stat().st_size
+            else:
+                last_number += 1
+                target, used = shard_dir / f"part-{last_number:06d}.csv", header_size
+            lo, hi, best = 1, len(incoming) - start, 0
+            while lo <= hi:
+                n = (lo + hi) // 2
+                block = incoming.iloc[start:start+n]
+                size = len(block.to_csv(sep=SEP, index=False, header=False).encode("utf-8"))
+                if used + size <= OBSERVATION_SHARD_MAX_BYTES:
+                    best, lo = n, n + 1
+                else:
+                    hi = n - 1
+            if not best and target in parts:
+                parts = []
+                continue
+            if not best:
+                raise ValueError("Một observation vượt giới hạn kích thước shard")
+            plan.append((target, incoming.iloc[start:start+best]))
+            start += best
+        for target, block in plan:
+            atomic_append_csv(block, target, sep=SEP)
+            self._record_appended_ids(target, "observation_id", block)
         return len(incoming)
 
     def append_quality_reports(self, reports: list[dict[str, Any]], *, run_id: str | None = None,

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from .config import load_config
-from .provenance import OBSERVATION_COLUMNS, QUALITY_COLUMNS, SOURCE_COLUMNS_V1
+from .provenance import OBSERVATION_COLUMNS, QUALITY_COLUMNS, SOURCE_COLUMNS_V1, observation_paths
 from .quality import (STRUCTURAL_WARNING_CODES, QualityReport, validate_allocation,
                       validate_bond_holdings, validate_fund_universe, validate_holdings,
                       validate_nav, validate_nav_snapshot)
@@ -37,7 +37,7 @@ DATASETS = {
     "profile": {"patterns": ["profile.csv"], "required": ["fund"]},
     "performance": {"patterns": ["performance.csv"], "required": ["fund"]},
     "source_events": {"patterns": ["source_runs.csv"], "required": SOURCE_COLUMNS_V1},
-    "research_observations": {"patterns": ["research_observations.csv"], "required": OBSERVATION_COLUMNS},
+    "research_observations": {"patterns": ["research_observations.csv", "research_observations/part-*.csv"], "required": OBSERVATION_COLUMNS},
     "quality_reports": {"patterns": ["quality_reports.csv"], "required": QUALITY_COLUMNS},
 }
 
@@ -249,6 +249,8 @@ def build_data_inventory(
 ) -> dict[str, Any]:
     """Build an inventory from present files only; `reference_date` controls age reporting."""
     root = Path(data_dir)
+    # Fail closed rather than count the original and its migrated copy twice.
+    observation_paths(root)
     if reference_date is None:
         reference = datetime.now(VIETNAM).date()
     elif isinstance(reference_date, datetime):

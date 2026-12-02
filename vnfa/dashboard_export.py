@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .inventory import build_data_inventory
-from .provenance import OBSERVATION_COLUMNS, QUALITY_COLUMNS, SOURCE_COLUMNS_V1
+from .provenance import OBSERVATION_COLUMNS, QUALITY_COLUMNS, SOURCE_COLUMNS_V1, observation_paths
 from .quality import STRUCTURAL_WARNING_CODES
 from .store import read_csv_safe
 
@@ -1251,6 +1251,19 @@ def _duplicate_count(root: Path, filename: str, keys: tuple[str, ...]) -> int | 
     return int(frame.duplicated(list(keys), keep="first").sum())
 
 
+def _duplicate_count_observations(root: Path) -> int | None:
+    paths = observation_paths(root)
+    if not paths:
+        return None
+    ids = []
+    for path in paths:
+        frame, status = _read_safe(root, path)
+        if frame is None or status in {"unreadable", "unsafe_path"} or "observation_id" not in frame.columns:
+            return None
+        ids.extend(frame.observation_id.tolist())
+    return int(pd.Series(ids, dtype="string").duplicated().sum())
+
+
 def _duplicate_count_snapshot_files(root: Path, pattern: str) -> int | None:
     files = sorted(root.glob(pattern)) if root.exists() else []
     if not files:
@@ -1309,12 +1322,23 @@ def export_dashboard(data_dir: str | Path, output_dir: str | Path, *, generated_
     dataset_envelopes: dict[str, dict[str, Any]] = {}
 
     # Parse read-only provenance metadata; raw payload_json and run IDs are never exported.
-    provenance_path = root / "research_observations.csv"
-    if provenance_path.is_symlink() or (provenance_path.exists() and not _safe_csv_path(root, provenance_path)):
-        provenance_records, provenance_status = [], "unsafe_path"
+    observation_files = observation_paths(root)
+    provenance_records, provenance_paths, provenance_states = [], [], []
+    for provenance_path in observation_files:
+        if not _safe_csv_path(root, provenance_path):
+            provenance_states.append("unsafe_path")
+            continue
+        rows, state = _read_provenance(provenance_path)
+        provenance_records.extend(rows)
+        provenance_states.append(state)
+        provenance_paths.append(provenance_path.relative_to(root).as_posix())
+    if not provenance_states:
+        provenance_status = "missing"
+    elif any(state in {"unsafe_path", "unreadable", "schema_mismatch"} for state in provenance_states):
+        provenance_status = "partial" if provenance_records else next(state for state in provenance_states if state in {"unsafe_path", "unreadable", "schema_mismatch"})
     else:
-        provenance_records, provenance_status = _read_provenance(provenance_path)
-    provenance_paths = ["research_observations.csv"] if provenance_status not in {"missing", "unsafe_path"} and _safe_csv_path(root, provenance_path) else []
+        provenance_status = "available" if provenance_records else "empty"
+    provenance_records.sort(key=lambda r: (r["dataset"] or "", r["fund"] or "", r["record_key"] or "", r["observed_at"] or "", r["ingested_at"] or ""))
 
     # Fund catalogue, enriched only by IDs actually present in source tables.
     fund_path = root / "funds.csv"
@@ -1663,7 +1687,7 @@ def export_dashboard(data_dir: str | Path, output_dir: str | Path, *, generated_
         "nav_history_key": _duplicate_count(root, "nav.csv", ("fund", "date")),
         "nav_snapshot_same_day_revisions": _duplicate_count(root, "nav_snapshots.csv", ("fund", "date")),
         "source_event_id": _duplicate_count(root, "source_runs.csv", ("event_id",)),
-        "observation_id": _duplicate_count(root, "research_observations.csv", ("observation_id",)),
+        "observation_id": _duplicate_count_observations(root),
         "quality_event_id": _duplicate_count(root, "quality_reports.csv", ("quality_event_id",)),
     }
     quality_summary = _data_quality(inventory, provenance_records, events_rows, generated_at,

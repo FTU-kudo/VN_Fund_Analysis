@@ -35,6 +35,12 @@ python scripts/analyze_reaction.py --lang en --peak 2026-05-07
 
 Daily reports are `reports/latest.md` and, when there are events or baselines, `reports/YYYY-MM-DD.md`. With `--lang both`, the Vietnamese report uses these paths and the English version uses `.en.md`. Telegram notifications, when configured, follow the selected language. Never add credentials to source control.
 
+### Provenance storage and recovery
+
+The observation ledger is losslessly split into `data/research_observations/part-*.csv` (target ≤8 MB per shard). Legacy and sharded files remain readable; the migration checks a backup SHA-256 and ordered row digest. The original remains in Git history; the ignored local `.bak` must be stored separately for durable backup. Stop writers before migrating another archive: run `python scripts/shard_observations.py --backup backups/research_observations.csv.bak --dry-run`, then repeat without `--dry-run`. The backup must be outside `data/` and ignored by Git. If the original and `migration.json` both exist, stop and recover manually; compact_provenance.py only supports legacy files. Sharding does not reduce total archive growth: the 20 MB/file and 80 MB total hard limits remain, with 25 MB and forecast warnings; plan external archival before the total reaches the hard limit.
+
+Daily refuses to commit when the measured budget fails. Yuanta cache v2 is saved only after a successful job; Pages and the scanner fall back to the last known successful v1 run 44958957409 rather than the later failed run. Neither successful cache nor successful job proves endpoint completeness; GitHub may evict caches. Incremental scanning can still overwrite older checkpoint fields when an endpoint returns empty data or an internally caught error; v2 is not an immutable backup. Do not rerun Yuanta until this is addressed. The precise cause of the failed scanner run and live recovery are unverified.
+
 ### Refresh fund data on demand
 
 The Daily collector already runs at 08:30 ICT. Once merged to `main`, use **Actions → Refresh fund data now → Run workflow → main** to run the same full, writing collector with its budget checks and shared concurrency lock. Actions requires repository write permission. Pages rebuilds after the refresh completes successfully or fails; verify both workflows, `data/last_run.json` and source events. A green run does not prove all funds or sources provided fresh data.
