@@ -75,9 +75,12 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dashboard/data/yuanta
+          # v2 caches are saved only after a successful scanner job. The v1
+          # fallback is the last known successful run, not the later failed run.
           key: yuanta-static-readonly-${{ github.run_id }}
           restore-keys: |
-            yuanta-lake-v1-
+            yuanta-lake-v2-
+            yuanta-lake-v1-44958957409
       # workflow_run.completed is emitted after the daily workflow has finished.
       # This record is only staged for Pages; no Git commit or new live source request is made.
       - name: Stage completed daily workflow outcome from GitHub event

@@ -63,6 +63,8 @@ def compact_observations(
 ) -> dict[str, Any]:
     root = Path(data_dir)
     obs_path = root / "research_observations.csv"
+    if (root / "research_observations").exists():
+        raise ValueError("Compaction of sharded provenance is not supported; preserve shards and use the migration documentation")
     if not obs_path.exists():
         raise FileNotFoundError(f"Không tìm thấy {obs_path}")
 

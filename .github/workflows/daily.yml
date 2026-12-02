@@ -110,9 +110,10 @@ jobs:
           COLLECTOR_OUTCOME: ${{ steps.collector.outcome }}
           COLLECTOR_EXIT: ${{ steps.collector.outputs.exit_code }}
           BUDGET_STATUS: ${{ steps.budget.outputs.status }}
+          BUDGET_OUTCOME: ${{ steps.budget.outcome }}
         run: |
           conclusion="failure"
-          if [ "$COLLECTOR_OUTCOME" = "success" ] && [ "${BUDGET_STATUS:-unknown}" != "fail" ]; then
+          if [ "$COLLECTOR_OUTCOME" = "success" ] && [ "$BUDGET_OUTCOME" = "success" ] && { [ "${BUDGET_STATUS:-unknown}" = "ok" ] || [ "${BUDGET_STATUS:-unknown}" = "warn" ]; }; then
             conclusion="success"
           fi
           args=(
@@ -128,7 +129,7 @@ jobs:
           python scripts/write_workflow_status.py "${args[@]}"
 
       - name: Commit data
-        if: always() && inputs.dry_run != true && github.ref == 'refs/heads/main'
+        if: always() && inputs.dry_run != true && github.ref == 'refs/heads/main' && steps.budget.outcome == 'success' && (steps.budget.outputs.status == 'ok' || steps.budget.outputs.status == 'warn')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -147,7 +148,8 @@ jobs:
         env:
           COLLECTOR_OUTCOME: ${{ steps.collector.outcome }}
           BUDGET_OUTCOME: ${{ steps.budget.outcome }}
+          BUDGET_STATUS: ${{ steps.budget.outputs.status }}
         run: |
-          if [ "$COLLECTOR_OUTCOME" != "success" ] || [ "$BUDGET_OUTCOME" != "success" ]; then
+          if [ "$COLLECTOR_OUTCOME" != "success" ] || [ "$BUDGET_OUTCOME" != "success" ] || { [ "$BUDGET_STATUS" != "ok" ] && [ "$BUDGET_STATUS" != "warn" ]; }; then
             exit 1
           fi
