@@ -75,8 +75,8 @@ jobs:
       - name: Build and verify Tailwind utilities
         run: |
           npm ci --no-audit --no-fund
-          npm run build:styles
-          git diff --exit-code -- dashboard/tailwind.generated.css
+          npm run build:dashboard
+          git diff --exit-code -- dashboard/tailwind.generated.css dashboard/lucide.svg dashboard/LUCIDE-LICENSE.txt
       - name: Run repository Python tests
         run: python -m pytest -q
       - name: Test static dashboard utilities

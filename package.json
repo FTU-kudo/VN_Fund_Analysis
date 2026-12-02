@@ -1,9 +1,12 @@
 {
   "private": true,
   "scripts": {
-    "build:styles": "tailwindcss -c tailwind.config.cjs -i dashboard/tailwind.css -o dashboard/tailwind.generated.css --minify"
+    "build:styles": "tailwindcss -c tailwind.config.cjs -i dashboard/tailwind.css -o dashboard/tailwind.generated.css --minify",
+    "build:icons": "node scripts/build_lucide.mjs",
+    "build:dashboard": "npm run build:icons && npm run build:styles"
   },
   "devDependencies": {
+    "lucide-static": "0.468.0",
     "tailwindcss": "3.4.17"
   }
 }
