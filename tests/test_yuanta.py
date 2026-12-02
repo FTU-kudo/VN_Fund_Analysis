@@ -145,7 +145,8 @@ class FakeYuantaSession:
 
         if path == "/api/v3/market_data/price_board/stock/list_stock_info":
             sym = q.get("stock_list", "ACB")
-            return FakeResponse({"status": 200, "response": [{"StockCode": sym, "LastMP": 25800}]})
+            exchange = {"ACB": "HOSE", "VHM": "HOSE", "KDH": "HOSE", "SHS": "HNX", "ACV": "UPCOM"}.get(sym)
+            return FakeResponse({"status": 200, "response": [{"StockCode": sym, "LastMP": 25800, "Exchange": exchange}]})
 
         if path == "/api/v3/market_data/price_board/stock/list_stock_rating_info":
             sym = q.get("stock_list", "ACB")
