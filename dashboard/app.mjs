@@ -458,6 +458,8 @@ function setPageChrome(view) {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((element) => { element.textContent = t(lang, element.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((element) => { element.setAttribute('aria-label', t(lang, element.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => { element.placeholder = t(lang, element.dataset.i18nPlaceholder); });
+  updateSidebarControl();
   document.querySelectorAll('[data-i18n-title]').forEach((element) => { element.title = t(lang, element.dataset.i18nTitle); });
   document.querySelectorAll('[data-lang-switch]').forEach((element) => { element.setAttribute('aria-pressed', String(element.dataset.langSwitch === lang)); });
   const description = document.querySelector('meta[name="description"]');
@@ -466,56 +468,28 @@ function setPageChrome(view) {
   document.title = `${title} — VN Fund Research`;
   document.getElementById('page-title').textContent = title;
   document.querySelectorAll('[data-view]').forEach((link) => {
+    link.setAttribute('title', t(lang, `nav_${link.dataset.view}`));
     if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
 }
 
-const OVERVIEW_ICONS = {
-  funds: '<path d="M4 6h16M6 10h12M8 14h8M10 18h4"/><rect x="4" y="3" width="16" height="18" rx="2"/>',
-  holdings: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M8 5V3m8 2V3M7 13h4m-4 3h7"/>',
-  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><circle cx="12" cy="15" r="2"/>',
-  rows: '<path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
-  events: '<path d="M4 8h15m-3-3 3 3-3 3M20 16H5m3-3-3 3 3 3"/>',
-  warning: '<path d="M12 3 2.7 19a1 1 0 0 0 .9 1.5h16.8a1 1 0 0 0 .9-1.5L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
-  check: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.3 2.4 4.7-5"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
-  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
-  shield: '<path d="M12 3 4.5 6v5c0 5 3.3 8 7.5 10 4.2-2 7.5-5 7.5-10V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
-  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
-};
+const OVERVIEW_ICONS = { funds:'library', holdings:'database', calendar:'calendar-days', rows:'rows-3', events:'arrow-left-right', warning:'triangle-alert', check:'circle-check', clock:'clock-3', info:'info', search:'search', shield:'shield-check', arrow:'arrow-up-right' };
 function overviewIcon(name) {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OVERVIEW_ICONS[name] || OVERVIEW_ICONS.info}</svg>`;
+  return `<svg aria-hidden="true" class="lucide-icon"><use href="./lucide.svg#${OVERVIEW_ICONS[name] || 'info'}"></use></svg>`;
 }
-function overviewMetric(label, value, basis, iconName, tone = 'core', lang = 'vi') {
+function overviewMetric(label, value, basis, iconName, tone = 'core', lang = 'vi', visual = '') {
   if (['core', 'neutral'].includes(tone) && ['Chưa có dữ liệu', 'Not available'].includes(value)) tone = 'muted';
   const tooltipId = `overview-info-${iconName}`;
   const infoLabel = lang === 'en' ? `About ${label}` : `Giải thích: ${label}`;
-  return `<article class="overview-metric overview-metric--${tone} tw-bg-white tw-border tw-border-slate-200 tw-rounded-xl tw-shadow-sm"><div class="overview-metric-top"><span class="overview-metric-label">${esc(label)}</span><span class="overview-metric-icon" aria-hidden="true">${overviewIcon(iconName)}</span></div><div class="overview-metric-bottom"><div class="overview-metric-value">${esc(value)}</div><details class="metric-help"><summary aria-label="${esc(infoLabel)}" aria-describedby="${tooltipId}">?</summary><span class="metric-tooltip" id="${tooltipId}">${esc(basis)}</span></details></div></article>`;
+  return `<article class="overview-metric overview-metric--${tone} tw-bg-white tw-border tw-border-slate-200 tw-rounded-xl tw-shadow-sm"><div class="overview-metric-top"><span class="overview-metric-label"><span class="health-dot" aria-hidden="true"></span>${esc(label)}</span><span class="overview-metric-icon" aria-hidden="true">${overviewIcon(iconName)}</span></div><div class="overview-metric-bottom"><div class="overview-metric-value">${esc(value)}</div><details class="metric-help"><summary aria-label="${esc(infoLabel)}" aria-describedby="${tooltipId}">?</summary><span class="metric-tooltip" id="${tooltipId}">${esc(basis)}</span></details></div>${visual}</article>`;
 }
 function overviewShortcut(view, iconName, label, description) {
   return `<a class="overview-shortcut tw-inline-flex tw-items-center tw-gap-2" href="?view=${esc(view)}" data-route title="${esc(description)}"><span class="overview-shortcut-icon" aria-hidden="true">${overviewIcon(iconName)}</span><span class="overview-shortcut-copy"><strong>${esc(label)}</strong><span class="sr-only"> — ${esc(description)}</span></span></a>`;
 }
-function renderOverviewPage(data, lang) {
+export function overviewAlert(data, lang = 'vi') {
   const en = lang === 'en';
-  const funds = envelope(data, 'funds');
-  const holdings = envelope(data, 'holdings');
-  const nav = records(data, 'nav_history');
-  const events = envelope(data, 'portfolio_events');
-  const qualityEnvelope = envelope(data, 'data_quality_summary');
-  const quality = qualityEnvelope.summary || {};
-  const pipeline = envelope(data, 'pipeline_status').summary || {};
-  const currentFundCount = new Set(records(data, 'holdings').map(row => row.fund).filter(Boolean)).size;
-  const observed = nav.filter(row => row.series_type === 'nav_snapshot' && row.date).map(row => row.date).sort().at(-1);
-  const sourceDate = nav.filter(row => row.series_type === 'nav_history' && row.date).map(row => row.date).sort().at(-1);
-  const latest = observed || sourceDate;
-  const date = value => formatDate(value, lang);
-  const int = value => formatInteger(value, lang);
-  const missing = en ? 'Not available' : 'Chưa có dữ liệu';
-  const basis = observed ? (en ? 'Observation date; effective date unknown' : 'Ngày quan sát; ngày hiệu lực chưa biết')
-    : sourceDate ? (en ? 'Source NAV date; publication time unknown' : 'Ngày theo chuỗi nguồn; publication time chưa biết')
-    : (en ? 'No recorded NAV date' : 'Ngày quan sát chưa được ghi nhận');
+  const quality = envelope(data, 'data_quality_summary').summary || {};
   const stale = (quality.datasets || []).filter(item => item.freshness_assessment === 'stale');
   const hasSla = Object.keys(quality.freshness_sla_thresholds_days || {}).length > 0;
   const failed = Object.values(data.datasets || {}).filter(item => ['unavailable', 'malformed'].includes(item.status));
@@ -540,6 +514,57 @@ function renderOverviewPage(data, lang) {
       : hasSla ? 'SLA độ mới đang bật theo cấu hình dự án; ngày quan sát và ngày hiệu lực vẫn tách riêng, không suy publication time từ effective date.'
         : 'Tuổi quan sát được hiển thị nhưng chưa có SLA để gắn nhãn stale. Ngày quan sát và ngày công bố được tách riêng; không suy publication time từ effective date.';
   }
+  return {tone: alertTone, title: alertTitle, detail: alertDetail};
+}
+function systemNoticeHtml(data, lang) {
+  const notice = overviewAlert(data, lang);
+  const en = lang === 'en';
+  return `<details class="system-disclosure overview-alert--${notice.tone}"><summary><span class="system-dot" aria-hidden="true"></span><span>${en ? 'Data notice' : 'Thông báo dữ liệu'}</span>${overviewIcon('warning')}</summary><div class="system-popover" role="status"><strong>${esc(notice.title)}</strong><p>${esc(notice.detail)}</p><p>${en ? 'Static data · no live source calls' : 'Dữ liệu tĩnh · không gọi nguồn live'}</p><a href="?view=quality" data-route>${en ? 'View data quality' : 'Xem chất lượng dữ liệu'} ${overviewIcon('arrow')}</a></div></details>`;
+}
+export function overviewDatasetCategory(item = {}) {
+  if (['stale','schema_mismatch'].includes(item.freshness_assessment) || ['partial','stale','unreadable','schema_mismatch','mixed_generation','unsafe_path','unavailable','malformed','invalid'].includes(item.status)) return 'warning';
+  if (item.status === 'available' && item.freshness_assessment === 'within_sla') return 'success';
+  return 'unknown';
+}
+function freshnessBar(item, lang) {
+  const age = item.age_days_at_reference, sla = item.sla_days;
+  if (!['within_sla', 'stale'].includes(item.freshness_assessment) || age == null || sla == null || !Number.isFinite(Number(age)) || !Number.isFinite(Number(sla)) || Number(age) < 0 || Number(sla) <= 0) return '';
+  const width = Math.min(100, Math.max(0, Number(age) / Number(sla) * 100));
+  const label = lang === 'en' ? `Age ${age} of ${sla} SLA days` : `Tuổi dữ liệu ${age} trên ${sla} ngày SLA`;
+  return `<span class="freshness-gauge" role="img" aria-label="${esc(label)}"><span style="width:${width.toFixed(1)}%"></span></span><small class="freshness-gauge-label">${esc(label)}</small>`;
+}
+export function navObservationSparkline(nav, lang = 'vi') {
+  const counts = new Map();
+  for (const row of nav) {
+    if (row.series_type !== 'nav_snapshot' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date || '')) continue;
+    counts.set(row.date, (counts.get(row.date) || 0) + 1);
+  }
+  const points = [...counts].sort(([a], [b]) => a.localeCompare(b)).slice(-14);
+  if (points.length < 2) return '';
+  const max = Math.max(...points.map(([, count]) => count));
+  const polyline = points.map(([, count], i) => `${(i * 100 / (points.length - 1)).toFixed(1)},${(32 - count / max * 28).toFixed(1)}`).join(' ');
+  const text = lang === 'en' ? `NAV snapshot rows per observed date (${points[0][0]} – ${points.at(-1)[0]}); not NAV performance.` : `Số dòng NAV snapshot theo ngày quan sát (${points[0][0]} – ${points.at(-1)[0]}); không phải biến động NAV.`;
+  return `<div class="metric-sparkline"><svg viewBox="0 0 100 36" preserveAspectRatio="none" role="img" aria-label="${esc(text)}"><polyline points="${polyline}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" /></svg><span>${lang === 'en' ? 'Snapshot rows / observed date' : 'Dòng snapshot / ngày quan sát'}</span></div>`;
+}
+function renderOverviewPage(data, lang) {
+  const en = lang === 'en';
+  const funds = envelope(data, 'funds');
+  const holdings = envelope(data, 'holdings');
+  const nav = records(data, 'nav_history');
+  const events = envelope(data, 'portfolio_events');
+  const qualityEnvelope = envelope(data, 'data_quality_summary');
+  const quality = qualityEnvelope.summary || {};
+  const pipeline = envelope(data, 'pipeline_status').summary || {};
+  const currentFundCount = new Set(records(data, 'holdings').map(row => row.fund).filter(Boolean)).size;
+  const observed = nav.filter(row => row.series_type === 'nav_snapshot' && row.date).map(row => row.date).sort().at(-1);
+  const sourceDate = nav.filter(row => row.series_type === 'nav_history' && row.date).map(row => row.date).sort().at(-1);
+  const latest = observed || sourceDate;
+  const date = value => formatDate(value, lang);
+  const int = value => formatInteger(value, lang);
+  const missing = en ? 'Not available' : 'Chưa có dữ liệu';
+  const basis = observed ? (en ? 'Observation date; effective date unknown' : 'Ngày quan sát; ngày hiệu lực chưa biết')
+    : sourceDate ? (en ? 'Source NAV date; publication time unknown' : 'Ngày theo chuỗi nguồn; publication time chưa biết')
+    : (en ? 'No recorded NAV date' : 'Ngày quan sát chưa được ghi nhận');
   const warningCount = (quality.issues || []).filter(issue => issue.severity === 'warning').length;
   const warningValue = qualityEnvelope.record_count == null ? missing : int(warningCount);
   const warningTone = qualityEnvelope.record_count == null ? 'muted' : warningCount > 0 ? 'warning' : 'neutral';
@@ -552,18 +577,17 @@ function renderOverviewPage(data, lang) {
   const workflowBasis = pipeline.workflow_status_record?.status_scope === 'final_workflow'
     ? `${en ? 'GitHub update' : 'GitHub cập nhật'}: ${pipeline.workflow_status_record.status_updated_at ? date(pipeline.workflow_status_record.status_updated_at) : (en ? 'Not recorded' : 'Chưa ghi nhận')}`
     : `${en ? 'Latest request' : 'Request gần nhất'}: ${activity}`;
-  const datasetRows = (quality.datasets || []).slice(0, 8).map(item => {
+  const datasetRows = (quality.datasets || []).map(item => {
     const fresh = formatFreshness(item, lang);
-    return `<tr><td><span class="mono">${esc(item.dataset)}</span></td><td class="overview-cell-status">${badge(statusText(item.status, lang), statusTone(item.status))}</td><td class="numeric">${item.observed_rows == null ? missing : int(item.observed_rows)}</td><td class="numeric">${item.latest_date ? esc(date(item.latest_date)) : (en ? 'Not recorded' : 'Chưa ghi nhận')}</td><td>${badge(fresh.label, fresh.tone, fresh.detail)}</td></tr>`;
+    return `<tr data-dataset-category="${overviewDatasetCategory(item)}"><td><span class="dataset-icon">${overviewIcon('rows')}</span><span class="mono">${esc(item.dataset)}</span></td><td class="overview-cell-status">${badge(statusText(item.status, lang), statusTone(item.status))}</td><td class="numeric">${item.observed_rows == null ? missing : int(item.observed_rows)}</td><td class="numeric">${item.latest_date ? esc(date(item.latest_date)) : (en ? 'Not recorded' : 'Chưa ghi nhận')}</td><td><div class="freshness-cell">${badge(fresh.label, fresh.tone, fresh.detail)}${freshnessBar(item, lang)}</div></td></tr>`;
   }).join('');
   const table = datasetRows ? tableHtml([
     {key:'dataset',label:'Dataset',sortable:false}, {key:'status',label:en ? 'Status' : 'Trạng thái',sortable:false},
     {key:'observed_rows',label:en ? 'Rows read' : 'Số dòng đã đọc',numeric:true,sortable:false},
-    {key:'latest_date',label:en ? 'Latest date' : 'Ngày cuối',numeric:true,sortable:false}, {key:'freshness_assessment',label:'Freshness',sortable:false},
+    {key:'latest_date',label:en ? 'Latest date' : 'Ngày cuối',numeric:true,sortable:false}, {key:'freshness_assessment',label:'Freshness / SLA',sortable:false},
   ], datasetRows, {focusable: true}) : emptyPanel(en ? 'No inventory' : 'Chưa có inventory', en ? 'Dataset metadata is not available.' : 'Manifest không có metadata dataset.', '⌁');
-  const intro = pageIntro(en ? 'OVERVIEW' : 'TỔNG QUAN', en ? 'Fund research data' : 'Nền dữ liệu nghiên cứu quỹ', en
-    ? 'Explore saved data, provenance and limitations. This research tool does not rank funds or provide investment recommendations.'
-    : 'Theo dõi dữ liệu đã lưu, nguồn gốc và giới hạn diễn giải. Đây là công cụ nghiên cứu; không xếp hạng hay đưa khuyến nghị mua/bán.');
+  const filters = `<div class="dataset-filters" role="group" aria-label="${en ? 'Filter datasets by condition' : 'Lọc dataset theo tình trạng'}"><button type="button" data-dataset-filter="all" aria-pressed="true">${en ? 'All' : 'Tất cả'}</button><button type="button" data-dataset-filter="warning" aria-pressed="false">${en ? 'Warnings' : 'Đang cảnh báo'}</button><button type="button" data-dataset-filter="success" aria-pressed="false">${en ? 'Within SLA' : 'Đạt SLA'}</button></div><p class="dataset-filter-basis">${en ? 'Warnings include stale or invalid datasets. Within SLA requires available data and an assessed freshness SLA; other datasets remain in All.' : 'Cảnh báo gồm dữ liệu quá hạn hoặc có lỗi. Đạt SLA cần dữ liệu có sẵn và đã đánh giá độ mới; các dataset khác nằm trong Tất cả.'}</p>`;
+  const overviewDescription = en ? 'Explore saved data, provenance and limitations. This research tool does not rank funds or provide investment recommendations.' : 'Theo dõi dữ liệu đã lưu, nguồn gốc và giới hạn diễn giải. Đây là công cụ nghiên cứu; không xếp hạng hay đưa khuyến nghị mua/bán.';
   const shortcuts = [
     ['funds','funds',en ? 'Explore funds' : 'Khám phá quỹ',en ? 'Browse fund metadata and snapshots' : 'Xem thông tin và snapshot quỹ'],
     ['holdings','events',en ? 'Portfolio events' : 'Xem sự kiện danh mục',en ? 'Review observed and inferred changes' : 'Theo dõi thay đổi được ghi nhận'],
@@ -573,15 +597,14 @@ function renderOverviewPage(data, lang) {
   const limits = en
     ? '<ul class="compact-list"><li>Holdings changes do not prove transactions.</li><li>Provider and mirror data are not independently verified.</li><li>Workflow outcomes require sanitized status records.</li><li>Yuanta stock data is available only when a static snapshot has been synced.</li></ul>'
     : '<ul class="compact-list"><li>Dữ liệu công ty, định giá và thị trường chỉ có khi snapshot Yuanta được đồng bộ.</li><li>Thay đổi holdings không chứng minh giao dịch.</li><li>Fmarket/mirror chưa được xác minh độc lập.</li><li>Kết quả workflow được xác minh (nếu có) là lịch sử; không bảo đảm dữ liệu hiện tại.</li></ul>';
-  return `<div class="overview-page">${intro}
+  return `<div class="overview-page">
+    <div class="command-welcome"><div><span class="command-eyebrow">${en ? 'RESEARCH WORKSPACE' : 'KHÔNG GIAN NGHIÊN CỨU'}</span><h2>${en ? 'Overview' : 'Tổng quan'}</h2><p>${esc(overviewDescription)}</p></div><span class="archive-label"><span></span>${en ? 'Static archive' : 'Archive tĩnh'}</span></div>
     <nav class="overview-quick-actions tw-flex tw-flex-wrap tw-items-center tw-gap-2" aria-label="${en ? 'Quick research actions' : 'Thao tác nghiên cứu nhanh'}"><span class="overview-quick-label">${en ? 'QUICK ACTIONS' : 'THAO TÁC NHANH'}</span>${shortcuts}</nav>
-    <div class="overview-alert overview-alert--${alertTone}" role="status" data-overview-alert><span class="overview-alert-icon" aria-hidden="true">${overviewIcon(alertTone === 'info' ? 'info' : 'warning')}</span><div class="overview-alert-copy"><strong>${esc(alertTitle)}</strong><span>${esc(alertDetail)}</span></div><a href="?view=quality" data-route class="overview-alert-link">${en ? 'View data quality' : 'Xem chất lượng dữ liệu'} ${overviewIcon('arrow')}</a><button class="overview-alert-close" type="button" data-action="dismiss-overview-alert" aria-label="${en ? 'Collapse alert' : 'Thu gọn cảnh báo'}" title="${en ? 'Collapse alert' : 'Thu gọn cảnh báo'}">×</button></div>
-    <button type="button" class="overview-alert-restore" data-action="restore-overview-alert" hidden>${en ? 'Show data notice' : 'Hiển thị thông báo dữ liệu'}</button>
     <div class="overview-section-label"><span>${en ? 'DATA AT A GLANCE' : 'DỮ LIỆU TỔNG QUAN'}</span><span>${en ? 'Static archive' : 'Archive tĩnh'}</span></div>
     <div class="overview-core-grid">
       ${overviewMetric(en ? 'Funds in catalogue' : 'Quỹ có trong catalogue', funds.record_count == null ? missing : int(funds.record_count), en ? 'Observed fund codes in funds.csv' : 'Căn cứ: funds.csv / mã quỹ thực sự quan sát', 'funds', 'core', lang)}
       ${overviewMetric(en ? 'Funds with holdings snapshots' : 'Quỹ có snapshot danh mục', holdings.record_count == null ? missing : int(currentFundCount), en ? 'Latest saved snapshot; Top-N is not a complete portfolio' : 'Snapshot cuối đã lưu; Top-N không phải danh mục đầy đủ', 'holdings', 'core', lang)}
-      ${overviewMetric(en ? 'Latest NAV date' : 'Ngày NAV quan sát gần nhất', latest ? date(latest) : missing, basis, 'calendar', 'core', lang)}
+      ${overviewMetric(en ? 'Latest NAV date' : 'Ngày NAV quan sát gần nhất', latest ? date(latest) : missing, basis, 'calendar', 'core', lang, navObservationSparkline(nav, lang))}
       ${overviewMetric(en ? 'Latest holdings snapshot rows' : 'Dòng holdings snapshot gần nhất', holdings.record_count == null ? missing : int(holdings.record_count), en ? 'Latest snapshot per fund and source scope' : 'Chỉ snapshot mới nhất theo fund/source scope', 'rows', 'core', lang)}
     </div>
     <div class="overview-section-label overview-section-label--status"><span>${en ? 'STATUS & QUALITY' : 'TRẠNG THÁI & CHẤT LƯỢNG'}</span><span>${en ? 'Observed and inferred' : 'Quan sát & suy luận'}</span></div>
@@ -592,8 +615,8 @@ function renderOverviewPage(data, lang) {
       ${overviewMetric(en ? 'Confirmed transactions' : 'Giao dịch đã xác nhận', missing, en ? 'No transaction-level blotter in this project' : 'Không có transaction-level blotter trong project hiện tại', 'info', 'muted', lang)}
     </div>
     <div class="overview-grid">
-      ${panel(en ? 'Dataset status' : 'Tình trạng các bộ dữ liệu', en ? 'Inventory from existing files; missing does not mean zero.' : 'Kiểm kê từ tệp thực tế; “thiếu” không đồng nghĩa với giá trị bằng 0.', table + `<p class="overview-table-hint">${en ? 'Scroll horizontally to see all columns.' : 'Cuộn ngang để xem tất cả các cột.'}</p><a class="overview-panel-link" href="?view=quality" data-route>${en ? 'View all datasets' : 'Xem tất cả bộ dữ liệu'} ${overviewIcon('arrow')}</a>`, 'overview-datasets')}
-      ${panel(en ? 'Current limitations' : 'Giới hạn hiện tại', en ? 'What the dashboard cannot conclude.' : 'Những gì dashboard không thể kết luận.', limits, 'overview-limitations')}
+      ${panel(en ? 'Dataset status' : 'Tình trạng các bộ dữ liệu', en ? 'Inventory from existing files; missing does not mean zero.' : 'Kiểm kê từ tệp thực tế; “thiếu” không đồng nghĩa với giá trị bằng 0.', filters + table + `<p class="dataset-empty" hidden>${en ? 'No datasets match this filter.' : 'Không có dataset phù hợp với bộ lọc.'}</p><p class="overview-table-hint">${en ? 'Scroll horizontally to see all columns.' : 'Cuộn ngang để xem tất cả các cột.'}</p><a class="overview-panel-link" href="?view=quality" data-route>${en ? 'View all datasets' : 'Xem tất cả bộ dữ liệu'} ${overviewIcon('arrow')}</a>`, 'overview-datasets')}
+      <details class="overview-limitations"><summary>${en ? 'Current limitations' : 'Giới hạn hiện tại'}</summary><p>${en ? 'What the dashboard cannot conclude.' : 'Những gì dashboard không thể kết luận.'}</p>${limits}</details>
     </div>
   </div>`;
 }
@@ -1311,6 +1334,8 @@ function renderCurrent() {
     default: html = renderOverview(data);
   }
   app.innerHTML = html;
+  const systemNotice = document.getElementById('system-notice');
+  if (systemNotice) systemNotice.innerHTML = systemNoticeHtml(data, getLang(params));
   // Keep language in actual hrefs as well as click navigation (copy/open in new tab).
   document.querySelectorAll('a[data-route]').forEach(link => {
     const url = new URL(link.href, window.location.href);
@@ -1384,7 +1409,54 @@ function navigate(url, replace = false) {
   renderCurrent();
 }
 
+const SIDEBAR_STORAGE_KEY = 'vnfa-sidebar-collapsed';
+function updateSidebarControl() {
+  const button = document.querySelector('.sidebar-toggle');
+  if (!button) return;
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  const text = t(getLang(), collapsed ? 'sidebar_expand' : 'sidebar_collapse');
+  button.setAttribute('aria-expanded', String(!collapsed));
+  button.setAttribute('aria-label', text);
+  button.title = text;
+  button.querySelector('use')?.setAttribute('href', `./lucide.svg#panel-left-${collapsed ? 'open' : 'close'}`);
+}
+function toggleSidebar() {
+  const collapsed = document.body.classList.toggle('sidebar-collapsed');
+  try { localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '1' : '0'); } catch { /* storage is optional */ }
+  updateSidebarControl();
+}
+export function commandResults(data, query, lang = 'vi') {
+  const needle = String(query || '').trim().toLocaleLowerCase(lang);
+  const pages = ['overview','funds','holdings','stocks','compare','quality','pipeline','methodology'].map(view => ({label:t(lang, `nav_${view}`), type:lang === 'en' ? 'Page' : 'Trang', href:`?view=${view}`}));
+  const funds = records(data || {datasets:{}}, 'funds').filter(f => f && f.fund_id).map(f => ({label:`${f.fund_id} · ${f.name || ''}`, type:lang === 'en' ? 'Fund' : 'Quỹ', href:`?${new URLSearchParams({view:'funds',fund:f.fund_id})}`}));
+  const stockMap = new Map();
+  const universe = Array.isArray(data?.yuantaUniverse?.stocks) ? data.yuantaUniverse.stocks : [];
+  for (const item of universe) if (item?.symbol) stockMap.set(String(item.symbol), item.company_name || '');
+  for (const item of records(data || {datasets:{}}, 'holdings')) if (item?.ticker && !stockMap.has(String(item.ticker))) stockMap.set(String(item.ticker), '');
+  const stocks = [...stockMap].map(([symbol, name]) => ({label:name ? `${symbol} · ${name}` : symbol, type:lang === 'en' ? 'Stock' : 'Mã', href:`?${new URLSearchParams({view:'stocks',ticker:symbol})}`}));
+  const items = needle ? [...pages, ...funds, ...stocks].filter(item => item.label.toLocaleLowerCase(lang).includes(needle)) : pages;
+  return items.slice(0, 12);
+}
+function updateCommandResults() {
+  const input = document.getElementById('command-input');
+  const results = document.getElementById('command-results');
+  if (!input || !results) return;
+  const lang = getLang();
+  const items = commandResults(window.__VNFA_DATA, input.value, lang);
+  results.innerHTML = items.length ? items.map(item => `<a href="${esc(item.href)}" data-route><span>${esc(item.label)}</span><small>${esc(item.type)}</small>${overviewIcon('arrow')}</a>`).join('') : `<p>${lang === 'en' ? 'No matching saved results.' : 'Không tìm thấy kết quả trong dữ liệu đã lưu.'}</p>`;
+}
+function openCommand() {
+  const dialog = document.getElementById('command-dialog');
+  const input = document.getElementById('command-input');
+  if (!dialog || !input || dialog.open) return;
+  input.value = '';
+  updateCommandResults();
+  dialog.showModal();
+  input.focus();
+}
+
 if (typeof document !== 'undefined') {
+  try { if (localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') document.body?.classList.add('sidebar-collapsed'); } catch { /* storage is optional */ }
   setPageChrome(currentPage());
   document.addEventListener('click', (event) => {
     const switcher = event.target.closest('[data-lang-switch]');
@@ -1400,9 +1472,21 @@ if (typeof document !== 'undefined') {
     const route = event.target.closest('a[data-route]');
     if (route && !event.metaKey && !event.ctrlKey && !event.shiftKey && route.target !== '_blank') {
       event.preventDefault();
+      const dialog = document.getElementById('command-dialog');
+      if (dialog?.open) dialog.close();
       const url = new URL(route.href, window.location.href);
       if (!url.searchParams.has('lang')) url.searchParams.set('lang', getLang());
       navigate(`${url.pathname}${url.search}${url.hash}`);
+      return;
+    }
+    const filter = event.target.closest('[data-dataset-filter]');
+    if (filter) {
+      const selected = filter.dataset.datasetFilter;
+      document.querySelectorAll('[data-dataset-filter]').forEach(button => button.setAttribute('aria-pressed', String(button === filter)));
+      let visible = 0;
+      document.querySelectorAll('[data-dataset-category]').forEach(row => { row.hidden = selected !== 'all' && row.dataset.datasetCategory !== selected; if (!row.hidden) visible++; });
+      const empty = document.querySelector('.dataset-empty');
+      if (empty) empty.hidden = visible !== 0;
       return;
     }
     const sort = event.target.closest('[data-sort]');
@@ -1417,17 +1501,9 @@ if (typeof document !== 'undefined') {
     if (page && !page.disabled) { updateParams({ page: page.dataset.page }); return; }
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'reload') { bootstrap(); return; }
-    if (action === 'dismiss-overview-alert' || action === 'restore-overview-alert') {
-      const alert = document.querySelector('[data-overview-alert]');
-      const restore = document.querySelector('[data-action="restore-overview-alert"]');
-      const collapsed = action === 'dismiss-overview-alert';
-      if (alert && restore) {
-        alert.hidden = collapsed;
-        restore.hidden = !collapsed;
-        (collapsed ? restore : alert.querySelector('.overview-alert-close'))?.focus();
-      }
-      return;
-    }
+    if (action === 'toggle-sidebar') { toggleSidebar(); return; }
+    if (action === 'open-command') { openCommand(); return; }
+    if (action === 'close-command') { document.getElementById('command-dialog')?.close(); return; }
     if (action === 'clear-incompatible-compare') {
       const params = queryParams();
       const cleaned = sanitizeCompareSelection(records(window.__VNFA_DATA || { datasets: {} }, 'funds'), params.get('category') || '', params.get('a') || '', params.get('b') || '');
@@ -1458,6 +1534,17 @@ if (typeof document !== 'undefined') {
     const issue = event.target.closest('[data-issue]');
     if (issue) { updateParams({ issue: issue.dataset.issue }, { replace: true }); }
   });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openCommand(); return; }
+    const dialog = document.getElementById('command-dialog');
+    if (event.key === 'Escape' && dialog?.open) { event.preventDefault(); dialog.close(); return; }
+    if (dialog?.open && event.target.id === 'command-input' && (event.key === 'Enter' || event.key === 'ArrowDown')) {
+      const first = document.querySelector('#command-results a');
+      if (first) { event.preventDefault(); if (event.key === 'Enter') first.click(); else first.focus(); }
+    }
+  });
+  document.addEventListener('input', (event) => { if (event.target.id === 'command-input') updateCommandResults(); });
 
   document.addEventListener('change', (event) => {
     const compareCat = event.target.closest('#compare-category');

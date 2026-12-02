@@ -531,7 +531,7 @@ test('overview reads real provider field aliases from an existing static bundle'
 });
 
 test('redesigned overview keeps quality, workflow and NAV time semantics honest', async () => {
-  const { renderOverview, renderOverviewEnglish } = await import('../dashboard/app.mjs');
+  const { renderOverview, renderOverviewEnglish, overviewAlert } = await import('../dashboard/app.mjs');
   const wrap = (rows) => ({status:'available',record_count:rows.length,records:rows});
   const data = {manifest:{source_coverage:{data_directory_exists:true}}, datasets:{
     funds:wrap([{fund_id:'F1'}, {fund_id:'F2'}]),
@@ -546,8 +546,8 @@ test('redesigned overview keeps quality, workflow and NAV time semantics honest'
     pipeline_status:{status:'available',record_count:1,records:[],summary:{overall_workflow_status:'success',workflow_status_record:{status_scope:'final_workflow',status_updated_at:'2026-11-20T10:18:22Z'}}},
   }};
   const html = renderOverview(data);
-  assert.match(html, /overview-alert--warning/);
-  assert.match(html, /allocation \(50d &gt; 45d\)/);
+  assert.equal(overviewAlert(data).tone, 'warning');
+  assert.match(overviewAlert(data).detail, /allocation \(50d > 45d\)/);
   assert.match(html, /Ngày quan sát; ngày hiệu lực chưa biết/);
   assert.match(html, /20\/11\/2026/);
   assert.match(html, /overview-metric--warning/);
@@ -573,11 +573,11 @@ test('redesigned overview keeps quality, workflow and NAV time semantics honest'
   assert.doesNotMatch(unknown, /overview-metric--success/);
   assert.match(unknown, /Cảnh báo chất lượng[\s\S]*?Chưa có dữ liệu/);
   data.datasets.funds.status = 'unavailable';
-  assert.match(renderOverview(data), /overview-alert--error/);
+  assert.equal(overviewAlert(data).tone, 'error');
 });
 
 
-test('overview offers accessible bilingual explanations and a reversible notice', async () => {
+test('overview offers accessible bilingual explanations and dataset filters', async () => {
   const {renderOverview, renderOverviewEnglish} = await import('../dashboard/app.mjs');
   const data = {datasets: {data_quality_summary: {status:'available',record_count:1,summary:{datasets:[{dataset:'funds',status:'available',observed_rows:3,latest_date:'2024-01-01'}],issues:[]}}}};
   const en = renderOverviewEnglish(data);
@@ -586,37 +586,52 @@ test('overview offers accessible bilingual explanations and a reversible notice'
     assert.equal((html.match(/class="overview-metric overview-metric--/g) || []).length, 8);
     assert.equal((html.match(/class="metric-help"/g) || []).length, 8);
     assert.equal((html.match(/class="overview-shortcut /g) || []).length, 4);
-    assert.match(html, /data-action="dismiss-overview-alert"/);
-    assert.match(html, /data-action="restore-overview-alert" hidden/);
+    assert.match(html, /data-dataset-filter="all" aria-pressed="true"/);
+    assert.match(html, /data-dataset-filter="warning"/);
+    assert.match(html, /data-dataset-filter="success"/);
     assert.match(html, /aria-describedby="overview-info-funds"/);
     assert.match(html, /class="overview-cell-status"/);
     assert.match(html, /class="numeric">3<\/td><td class="numeric">/);
   }
   assert.match(en, /aria-label="About Funds in catalogue"/);
   assert.match(en, /aria-label="Quick research actions"/);
-  assert.match(vi, /aria-label="Thu gọn cảnh báo"/);
+  assert.match(vi, /Lọc dataset theo tình trạng/);
 });
 
-test('notice collapse and restore transfer keyboard focus', async () => {
-  const old = {window:globalThis.window,document:globalThis.document,history:globalThis.history,fetch:globalThis.fetch,localStorage:globalThis.localStorage};
-  const handlers = {};
-  const nodes = Object.fromEntries(['app','load-alert','page-title','footer-generated'].map(id => [id,{innerHTML:'',textContent:'',setAttribute(){}}]));
-  let focused = '';
-  const close = {focus(){focused = 'close';}};
-  const alert = {hidden:false, querySelector:()=>close};
-  const restore = {hidden:true, focus(){focused = 'restore';}};
-  globalThis.localStorage = {getItem:()=>null,setItem(){}};
-  globalThis.window = {location:new URL('https://example.test/?view=overview'),addEventListener(){},matchMedia:()=>({matches:true})};
-  globalThis.history = {replaceState(){},pushState(){}};
-  globalThis.document = {documentElement:{lang:''},getElementById:id=>nodes[id],querySelectorAll:()=>[],querySelector:sel=>sel === '[data-overview-alert]' ? alert : sel === '[data-action="restore-overview-alert"]' ? restore : null,addEventListener:(name,fn)=>{handlers[name]=fn;}};
-  globalThis.fetch = async url => String(url).includes('manifest.json') ? new Response(JSON.stringify({schema_version:'1.0.0',datasets:{},source_coverage:{data_directory_exists:true}}),{status:200}) : new Response('',{status:404});
-  try {
-    await import('../dashboard/app.mjs?notice-test');
-    await new Promise(resolve=>setImmediate(resolve));
-    const click = action => handlers.click({target:{closest:sel=>sel === '[data-action]' ? {dataset:{action}} : null}});
-    click('dismiss-overview-alert');
-    assert.equal(alert.hidden,true); assert.equal(restore.hidden,false); assert.equal(focused,'restore');
-    click('restore-overview-alert');
-    assert.equal(alert.hidden,false); assert.equal(restore.hidden,true); assert.equal(focused,'close');
-  } finally { for (const [key,value] of Object.entries(old)) {if (value === undefined) delete globalThis[key]; else globalThis[key]=value;} }
+test('overview classification does not mistake missing or unassessed data for success', async () => {
+  const { overviewDatasetCategory, renderOverviewEnglish } = await import('../dashboard/app.mjs');
+  assert.equal(overviewDatasetCategory({status:'available',freshness_assessment:'within_sla'}),'success');
+  assert.equal(overviewDatasetCategory({status:'available',freshness_assessment:'stale'}),'warning');
+  assert.equal(overviewDatasetCategory({status:'available',freshness_assessment:'not_assessed_no_sla'}),'unknown');
+  assert.equal(overviewDatasetCategory({status:'missing'}),'unknown');
+  assert.equal(overviewDatasetCategory({status:'schema_mismatch'}),'warning');
+  const data = {datasets:{data_quality_summary:{summary:{datasets:[
+    {dataset:'valid',status:'available',freshness_assessment:'within_sla',age_days_at_reference:3,sla_days:10},
+    {dataset:'stale',status:'available',freshness_assessment:'stale',age_days_at_reference:15,sla_days:10},
+    {dataset:'unknown',status:'available',freshness_assessment:'not_assessed_no_sla',age_days_at_reference:3},
+  ]}}}};
+  const html = renderOverviewEnglish(data);
+  assert.match(html, /data-dataset-category="success"[\s\S]*?width:30\.0%/);
+  assert.match(html, /data-dataset-category="warning"[\s\S]*?width:100\.0%/);
+  const unknownRow = html.match(/<tr data-dataset-category="unknown">[\s\S]*?<\/tr>/)[0];
+  assert.doesNotMatch(unknownRow,/freshness-gauge/);
+});
+
+test('command search is limited to saved results and escapes are applied by the renderer', async () => {
+  const {commandResults} = await import('../dashboard/app.mjs');
+  const data = {datasets:{funds:{records:[{fund_id:'F1',name:'Test fund'}]},holdings:{records:[{ticker:'ZZZ'}]}},yuantaUniverse:{stocks:[{symbol:'AAA',company_name:'Example'}]}};
+  assert.equal(commandResults(data,'F1','en')[0].href,'?view=funds&fund=F1');
+  assert.equal(commandResults(data,'AAA','en')[0].href,'?view=stocks&ticker=AAA');
+  assert.equal(commandResults(data,'ZZZ','en')[0].href,'?view=stocks&ticker=ZZZ');
+  assert.equal(commandResults(data,'does not exist','en').length,0);
+  assert.ok(commandResults(data,'','vi').some(item=>item.href==='?view=overview'));
+});
+
+test('NAV sparkline only represents observed snapshot row counts, never simulated NAV returns', async () => {
+  const {navObservationSparkline} = await import('../dashboard/app.mjs');
+  assert.equal(navObservationSparkline([{date:'2025-01-01',series_type:'nav_snapshot'}]),'');
+  const svg = navObservationSparkline([{date:'2025-01-01',series_type:'nav_snapshot'},{date:'2025-01-02',series_type:'nav_snapshot'},{date:'2025-01-02',series_type:'nav_snapshot'},{date:'2025-01-03',series_type:'nav_history'}]);
+  assert.match(svg,/không phải biến động NAV/);
+  assert.match(svg,/2025-01-01 – 2025-01-02/);
+  assert.match(svg,/polyline points="0\.0,18\.0 100\.0,4\.0"/);
 });

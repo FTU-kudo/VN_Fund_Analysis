@@ -266,4 +266,6 @@ Kiểm thử đơn vị dùng dữ liệu cố định trong thư mục tạm, k
 
 ### Build giao diện Dashboard
 
-Dashboard là website tĩnh; `dashboard/tailwind.generated.css` được biên dịch sẵn, không cần CDN khi chạy. Sau khi sửa class Tailwind trong `dashboard/index.html` hoặc các module, chạy `npm ci` rồi `npm run build:styles` và cập nhật file CSS được tạo. Tailwind dùng prefix `tw-` và tắt preflight để không thay đổi các view hiện có. Workflow Pages kiểm tra CSS đã cập nhật trước khi export và triển khai.
+Dashboard là website tĩnh; `dashboard/tailwind.generated.css` được biên dịch sẵn, không cần CDN khi chạy. Sau khi sửa class Tailwind trong `dashboard/index.html` hoặc các module, chạy `npm ci` rồi `npm run build:dashboard` và cập nhật file CSS được tạo. Tailwind dùng prefix `tw-` và tắt preflight để không thay đổi các view hiện có. Workflow Pages kiểm tra CSS đã cập nhật trước khi export và triển khai.
+
+Bộ icon Lucide được tạo thành `dashboard/lucide.svg` từ `lucide-static` (giấy phép tại `dashboard/LUCIDE-LICENSE.txt`); cả icon và Tailwind đều hoạt động không cần CDN. Bộ lọc “Đạt SLA” chỉ gồm dataset có dữ liệu và được đánh giá trong ngưỡng, không có nghĩa là nguồn đã được xác minh. Thanh SLA biểu diễn tuổi so với ngưỡng, không phải phần trăm dữ liệu hoàn chỉnh.

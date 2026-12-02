@@ -107,4 +107,6 @@ The scanner stages a batch and rejects publication when any ticker has an endpoi
 
 ### Dashboard styles build
 
-The dashboard is static; `dashboard/tailwind.generated.css` is precompiled and does not require a CDN at runtime. After changing Tailwind classes in `dashboard/index.html` or the modules, run `npm ci` and `npm run build:styles`, then update the generated CSS file. Tailwind uses the `tw-` prefix and disables preflight to protect existing views. The Pages workflow verifies the generated CSS before exporting and deploying.
+The dashboard is static; `dashboard/tailwind.generated.css` is precompiled and does not require a CDN at runtime. After changing Tailwind classes in `dashboard/index.html` or the modules, run `npm ci` and `npm run build:dashboard`, then update the generated CSS file. Tailwind uses the `tw-` prefix and disables preflight to protect existing views. The Pages workflow verifies the generated CSS before exporting and deploying.
+
+Lucide icons are built into `dashboard/lucide.svg` from `lucide-static` (license in `dashboard/LUCIDE-LICENSE.txt`); icons and Tailwind work without a CDN. “Within SLA” requires available data and an assessed freshness threshold, not source verification. SLA bars show age against threshold, not percentage completeness.
