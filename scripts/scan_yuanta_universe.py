@@ -5,7 +5,7 @@
 Collects all 5 research pages per stock (modeled on the ACB reference endpoints):
   - Trang 1 (Tổng quan): rating_info, profile_info, shareholders, stock_info, last_bid_offer,
     list_transaction, list_stock_info, list_stock_rating_info, peers (top 1000 + industry P/E)
-  - Trang 2 (Dữ liệu giao dịch): price_history (2010–present), price_history_foreign (2025–present),
+  - Trang 2 (Dữ liệu giao dịch): price_history and price_history_foreign (2010–present requested),
     and 3 foreign screener chart series (ngay_giao_dich, gtgd_binh_quan_chart, ty_le_von_hoa_chart)
   - Trang 3 (Tương quan trong ngành): computed across all scanned stocks from Trang 4 data, split into
     3 macro groups (Ngân hàng, Tài chính phi ngân hàng, Phi tài chính — separating Bất động sản out of L1 Tài chính)
@@ -25,6 +25,8 @@ import json
 import logging
 import math
 import sys
+import tempfile
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -234,8 +236,8 @@ def scan_single_ticker(
     eff_foreign_from = foreign_from_date
     if cached_last_trading_date:
         eff_from = cached_last_trading_date
-        if cached_last_trading_date > foreign_from_date:
-            eff_foreign_from = cached_last_trading_date
+    # Foreign charts are replaced as a whole; fetch the requested full window,
+    # not merely the latest price date, to avoid truncating chart history.
 
     trading_res: dict[str, Any] = {"daily_df": pd.DataFrame(), "foreign_charts": {}, "_errors": {}}
     if "trading" in modules:
@@ -311,6 +313,159 @@ def scan_single_ticker(
         },
     }
 
+
+
+class IncompleteTickerScan(ValueError):
+    """A refresh cannot safely replace the previous ticker checkpoint."""
+
+
+def _is_present(value: Any) -> bool:
+    value = clean_for_json(value)
+    return value is not None and value != "" and value != [] and value != {}
+
+
+def _history_index(records: list[dict[str, Any]], fields: tuple[str, ...]) -> dict[tuple, dict]:
+    result = {}
+    for row in records:
+        key = tuple(row.get(field) for field in fields)
+        if any(not _is_present(value) for value in key) or key in result:
+            raise IncompleteTickerScan("invalid_or_duplicate_history_key")
+        result[key] = row
+    return result
+
+
+def _check_history(old_records: list[dict], new_records: list[dict], fields: tuple[str, ...]) -> None:
+    old_index = _history_index(old_records, fields)
+    new_index = _history_index(new_records, fields)
+    for key, prior in old_index.items():
+        current = new_index.get(key)
+        if current is None:
+            raise IncompleteTickerScan("history_removed")
+        # A null in the new payload cannot replace a known prior value.
+        if _is_present(prior.get("value")) and clean_for_json(prior.get("value")) != clean_for_json(current.get("value")):
+            raise IncompleteTickerScan("historical_value_changed")
+
+
+def _guard_chart_history(old: Any, new: Any) -> None:
+    """Reject truncated/revised series, even when a response is nonempty."""
+    if isinstance(old, dict):
+        if not isinstance(new, dict):
+            raise IncompleteTickerScan("foreign_chart_missing")
+        for key, value in old.items():
+            if _is_present(value):
+                if key not in new or not _is_present(new[key]):
+                    raise IncompleteTickerScan("foreign_chart_missing")
+                _guard_chart_history(value, new[key])
+    elif isinstance(old, list):
+        if not isinstance(new, list):
+            raise IncompleteTickerScan("foreign_chart_missing")
+        # Until record identities and correction semantics are verified, do not
+        # silently replace any prior element (including duplicates).
+        encode = lambda value: json.dumps(clean_for_json(value), sort_keys=True, ensure_ascii=False)
+        previous, current = Counter(map(encode, old)), Counter(map(encode, new))
+        if previous - current:
+            raise IncompleteTickerScan("foreign_history_changed")
+
+
+def _guard_snapshot_shape(old: Any, new: Any) -> None:
+    """For mutable snapshots, reject lost keys but allow values to change."""
+    if not _is_present(old):
+        return
+    if not _is_present(new):
+        raise IncompleteTickerScan("overview_missing")
+    if isinstance(old, dict):
+        if not isinstance(new, dict):
+            raise IncompleteTickerScan("overview_missing")
+        for key, value in old.items():
+            if key != "_errors":
+                _guard_snapshot_shape(value, new.get(key))
+    elif isinstance(old, list) and not isinstance(new, list):
+        raise IncompleteTickerScan("overview_missing")
+
+
+def is_publishable_scope(*, exchanges: str, tickers: str, limit: str, from_year: str,
+                         no_intraday: str, baseline_key: str) -> bool:
+    """Only a full, baseline-backed scan may replace the shared static cache."""
+    try:
+        count, year = int(limit), int(from_year)
+    except (TypeError, ValueError):
+        return False
+    markets = {s.strip().upper() for s in exchanges.split(",") if s.strip()}
+    return (bool(baseline_key) and markets == {"HOSE", "HNX", "UPCOM"}
+            and not tickers.strip() and count == 0 and year <= 2010
+            and no_intraday.lower() in {"", "false", "0"})
+
+
+def validate_cached_baseline(checkpoint_dir: Path, static_dir: Path) -> int:
+    """Fail closed if an ostensibly restored cache lacks published ticker files."""
+    manifest = json.loads((Path(static_dir) / "universe.json").read_text(encoding="utf-8"))
+    stocks = manifest.get("stocks")
+    if not isinstance(stocks, list) or not stocks or manifest.get("count") != len(stocks):
+        raise ValueError("Invalid cached universe")
+    symbols = [item.get("symbol") if isinstance(item, dict) else None for item in stocks]
+    if (any(not isinstance(sym, str) or normalize_symbol(sym) != sym for sym in symbols)
+            or len(set(symbols)) != len(symbols)):
+        raise ValueError("Invalid cached universe symbols")
+    for sym in symbols:
+        for path in (Path(checkpoint_dir) / f"{sym}.json.gz", Path(static_dir) / "stocks" / f"{sym}.json.gz"):
+            if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
+                raise ValueError("Cached universe is missing a checkpoint or static bundle")
+    return len(symbols)
+
+
+def _guard_checkpoint_update(old: dict, new: dict, *, incremental: bool) -> None:
+    """Reject regressions before any write; never infer freshness for old data."""
+    prior_master = old.get("master") or {}
+    current_master = new.get("master") or {}
+    for key, value in prior_master.items():
+        if key != "scanned_at" and _is_present(value) and not _is_present(current_master.get(key)):
+            raise IncompleteTickerScan("master_field_missing")
+    if (_is_present(prior_master.get("exchange")) and _is_present(current_master.get("exchange"))
+            and prior_master["exchange"] != current_master["exchange"]):
+        raise IncompleteTickerScan("exchange_changed")
+    overview = new.get("overview") or {}
+    _guard_snapshot_shape(old.get("overview") or {}, overview)
+    for key, prior in (old.get("foreign_charts") or {}).items():
+        if _is_present(prior):
+            _guard_chart_history(prior, (new.get("foreign_charts") or {}).get(key))
+
+    for field, frame_key in (("cstc_records", "cstc_df"), ("bctt_records", "bctt_df")):
+        prior = old.get(field) or []
+        current = clean_for_json(new[frame_key].to_dict(orient="records"))
+        _check_history(prior, current, ("period", "report_component", "field_name"))
+
+    def article_key(item: dict) -> tuple:
+        return (str(item.get("article_id") or ""), str(item.get("published_at") or item.get("published_date") or ""),
+                str(item.get("title") or ""))
+    old_articles = {article_key(item) for item in old.get("articles") or []}
+    new_articles = {article_key(item) for item in new.get("articles") or []}
+    if not old_articles <= new_articles:
+        raise IncompleteTickerScan("articles_removed")
+
+    old_daily = old.get("daily_records") or []
+    incoming = clean_for_json(new["daily_df"].to_dict(orient="records"))
+    previous = _history_index(old_daily, ("trading_date",))
+    current = _history_index(incoming, ("trading_date",))
+    if previous and not current:
+        raise IncompleteTickerScan("daily_missing")
+    if not incremental and not previous.keys() <= current.keys():
+        raise IncompleteTickerScan("daily_history_removed")
+    for key in previous.keys() & current.keys():
+        for field, prior in previous[key].items():
+            candidate = current[key].get(field)
+            if _is_present(prior) and _is_present(candidate) and clean_for_json(prior) != clean_for_json(candidate):
+                raise IncompleteTickerScan("daily_value_changed")
+            if _is_present(prior) and not _is_present(candidate):
+                if not incremental:
+                    raise IncompleteTickerScan("daily_value_missing")
+                # In an incremental request, an old date may be returned only
+                # by the foreign endpoint; retain the previously known field.
+                current[key][field] = prior
+    if incremental:
+        # Only the price date-window is incremental. Keep previous dated rows;
+        # nulls above retain the corresponding prior field, not a fabricated 0.
+        merged = {**previous, **current}
+        new["daily_df"] = pd.DataFrame([merged[k] for k in sorted(merged)])
 
 def save_ticker_checkpoint(raw_item: dict[str, Any], ckpt_dir: Path) -> Path:
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -409,7 +564,7 @@ def materialize_lake_and_static_bundles(
     if not ohlcv_df.empty:
         ohlcv_df = ohlcv_df.sort_values(["symbol", "trading_date"]).drop_duplicates(["symbol", "trading_date"], keep="last")
     foreign_df = (
-        ohlcv_df[ohlcv_df["trading_date"] >= "2025-01-01"].copy()
+        ohlcv_df.copy()
         if not ohlcv_df.empty and "trading_date" in ohlcv_df.columns
         else pd.DataFrame(columns=["symbol", "trading_date"])
     )
@@ -552,7 +707,7 @@ def run_scan(
     workers: int = 6,
     delay: float = 0.15,
     from_date: str = "2010-01-01",
-    foreign_from_date: str = "2025-01-01",
+    foreign_from_date: str = "2010-01-01",
     to_date: str | None = None,
     from_year: int = 2010,
     modules: set[str] | None = None,
@@ -569,7 +724,9 @@ def run_scan(
     out_data = Path(data_dir)
     out_static = Path(static_dir) if static_dir is not None else None
     ckpt_dir = out_data / "checkpoints"
-    active_modules = modules or {"overview", "trading", "financials", "events"}
+    active_modules = modules if modules is not None else {"overview", "trading", "financials", "events"}
+    if not active_modules or not active_modules <= {"overview", "trading", "financials", "events"}:
+        raise ValueError("Invalid or empty Yuanta module selection")
     target_to_date = to_date or date.today().isoformat()
 
     if rebuild_static_only:
@@ -591,6 +748,11 @@ def run_scan(
                 universe.append({"symbol": sym, "exchange": None, "company_name": None, "sector_board": None})
     else:
         universe = api.discover_universe(exchanges=exchanges)
+
+    if not universe:
+        raise ValueError("No Yuanta symbols discovered; refusing to publish an empty scan")
+    # Duplicate symbols would create concurrent writes to the same checkpoint.
+    universe = list({item["symbol"]: item for item in universe}.values())
 
     if limit is not None and limit > 0:
         universe = universe[:limit]
@@ -626,10 +788,19 @@ def run_scan(
 
     scanned_ok = 0
     scanned_failed: list[str] = []
+    failure_reasons: Counter[str] = Counter()
+    out_data.mkdir(parents=True, exist_ok=True)
+    staging = tempfile.TemporaryDirectory(prefix=".yuanta-pending-", dir=out_data)
+    pending_dir = Path(staging.name)
 
     def _job(seed_row: dict[str, Any]) -> tuple[str, bool]:
         sym = seed_row["symbol"]
+        prev_ckpt = ckpt_dir / f"{sym}.json.gz"
+        old = load_ticker_checkpoint(prev_ckpt) if prev_ckpt.exists() else None
         last_dt = cached_last_dates.get(sym) if incremental else None
+        if incremental and old and not last_dt:
+            dates = [r.get("trading_date") for r in old.get("daily_records", []) if r.get("trading_date")]
+            last_dt = max(dates, default=None)
         res = scan_single_ticker(
             api,
             seed_row,
@@ -641,31 +812,54 @@ def run_scan(
             from_year=from_year,
             cached_last_trading_date=last_dt,
         )
-        # If incremental, merge newly fetched daily_df with existing checkpoint's daily_records.
-        prev_ckpt = ckpt_dir / f"{sym}.json.gz"
-        if incremental and prev_ckpt.exists():
-            old = load_ticker_checkpoint(prev_ckpt)
-            if old.get("daily_records") and not res["daily_df"].empty:
-                merged_daily = pd.concat([pd.DataFrame(old["daily_records"]), res["daily_df"]], ignore_index=True)
-                merged_daily = merged_daily.sort_values("trading_date").drop_duplicates(["trading_date"], keep="last")
-                res["daily_df"] = merged_daily
-        save_ticker_checkpoint(res, ckpt_dir)
+        # A caught endpoint exception is still a failed scan, not a successful
+        # empty response. Keep the prior file byte-for-byte and fail the job.
+        if (res.get("overview", {}).get("_errors") or res.get("trading_errors")
+                or res.get("financial_errors") or res.get("events_error")):
+            raise IncompleteTickerScan("endpoint_error")
+        if old:
+            if active_modules != {"overview", "trading", "financials", "events"} or not include_intraday:
+                raise IncompleteTickerScan("partial_scope")
+            _guard_checkpoint_update(old, res, incremental=incremental)
+        save_ticker_checkpoint(res, pending_dir)
         return sym, True
 
-    if pending:
-        max_w = max(1, min(int(workers), len(pending)))
-        with ThreadPoolExecutor(max_workers=max_w) as pool:
-            futs = {pool.submit(_job, row): row["symbol"] for row in pending}
-            for idx, fut in enumerate(as_completed(futs), start=1):
-                sym = futs[fut]
-                try:
-                    fut.result()
-                    scanned_ok += 1
-                except Exception as exc:  # noqa: BLE001
-                    log.error("Quét %s thất bại: %s", sym, type(exc).__name__)
-                    scanned_failed.append(sym)
-                if idx % 25 == 0 or idx == len(pending):
-                    log.info("Tiến độ Yuanta: %d/%d mã (OK=%d, lỗi=%d)", idx, len(pending), scanned_ok, len(scanned_failed))
+    try:
+        if pending:
+            max_w = max(1, min(int(workers), len(pending)))
+            with ThreadPoolExecutor(max_workers=max_w) as pool:
+                futs = {pool.submit(_job, row): row["symbol"] for row in pending}
+                for idx, fut in enumerate(as_completed(futs), start=1):
+                    sym = futs[fut]
+                    try:
+                        fut.result()
+                        scanned_ok += 1
+                    except Exception as exc:  # noqa: BLE001
+                        # Do not log response bodies, URLs or sensitive identifiers.
+                        reason = str(exc) if isinstance(exc, IncompleteTickerScan) else type(exc).__name__
+                        failure_reasons[reason] += 1
+                        log.error("Quét mã thất bại: %s", reason)
+                        scanned_failed.append(sym)
+                    if idx % 25 == 0 or idx == len(pending):
+                        log.info("Tiến độ Yuanta: %d/%d mã (OK=%d, lỗi=%d)", idx, len(pending), scanned_ok, len(scanned_failed))
+        if scanned_failed:
+            # Reject the batch as a whole: no checkpoint or static output is
+            # replaced when even one ticker cannot be validated.
+            manifest = {"schema_version": "1.0.0", "generated_at": _utc_now(),
+                        "status": "incomplete", "universe_discovered": len(universe),
+                        "skipped_resume": skipped_resume, "scanned_ok": scanned_ok,
+                        "scanned_failed": sorted(scanned_failed), "failure_reasons": dict(failure_reasons),
+                        "source_events_recorded": len(api.source_events)}
+            if api.source_events:
+                atomic_write_csv(pd.DataFrame(api.source_events).reindex(columns=SOURCE_COLUMNS),
+                                 out_data / "source_runs_yuanta.csv", sep=SEP)
+            (out_data / "scan_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            return manifest
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        for staged in sorted(pending_dir.glob("*.json.gz")):
+            staged.replace(ckpt_dir / staged.name)
+    finally:
+        staging.cleanup()
 
     manifest = materialize_lake_and_static_bundles(
         ckpt_dir,
@@ -700,7 +894,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--workers", type=int, default=6, help="Số luồng tải song song có điều tiết tốc độ")
     ap.add_argument("--delay", type=float, default=0.15, help="Khoảng giãn cách tối thiểu giữa 2 request (giây)")
     ap.add_argument("--from-date", default="2010-01-01", help="Ngày bắt đầu lịch sử giá & sự kiện (mặc định 2010-01-01)")
-    ap.add_argument("--foreign-from-date", default="2025-01-01", help="Ngày bắt đầu chi tiết khối ngoại (mặc định 2025-01-01)")
+    ap.add_argument("--foreign-from-date", default="2010-01-01", help="Ngày bắt đầu chi tiết khối ngoại (mặc định 2010-01-01)")
     ap.add_argument("--to-date", default=None, help="Ngày kết thúc YYYY-MM-DD (mặc định hôm nay)")
     ap.add_argument("--from-year", type=int, default=2010, help="Năm bắt đầu BCTC/CSTC (mặc định 2010 -> Q1/2010)")
     ap.add_argument("--modules", default="overview,trading,financials,events",

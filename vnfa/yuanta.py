@@ -906,6 +906,10 @@ class YuantaClient:
                 resp.raise_for_status()
                 raw_bytes = resp.content or b""
                 payload = resp.json()
+                # An HTTP 200 can still carry a provider-declared failure. Never
+                # interpret its response as a successful empty dataset.
+                if isinstance(payload, dict) and payload.get("success") is False:
+                    raise ValueError("Provider reported failure")
                 completed_at = _utc_iso()
                 body_hash = hashlib.sha256(raw_bytes).hexdigest() if raw_bytes else ""
                 unwrapped = _unwrap_payload(payload)
@@ -1001,9 +1005,14 @@ class YuantaClient:
         seen: dict[str, dict[str, Any]] = {}
         for ex in exchanges:
             canon_ex = EXCHANGE_CANONICAL_MAP.get(ex.strip().upper(), ex.strip().upper())
-            for row in self.list_exchange_stocks(ex):
+            exchange_rows = self.list_exchange_stocks(ex)
+            if not exchange_rows:
+                raise ValueError("Exchange universe response is empty")
+            equities_found = False
+            for row in exchange_rows:
                 if not isinstance(row, dict) or not is_equity_stock_row(row):
                     continue
+                equities_found = True
                 sym = normalize_symbol(row.get("StockCode") or row.get("symbol"))
                 if not sym or sym in seen:
                     continue
@@ -1016,6 +1025,8 @@ class YuantaClient:
                     "last_price": _finite_float(row.get("LastMP") or row.get("ClosePrice") or row.get("MatchPrice")),
                     "total_volume": _finite_float(row.get("TotalVol") or row.get("TotalVolume")),
                 }
+            if not equities_found:
+                raise ValueError("Exchange universe contains no recognized equities")
         return [seen[k] for k in sorted(seen)]
 
     # ── Trang 1: Tổng quan (9 endpoints) ──────────────────────────────────────
@@ -1051,7 +1062,7 @@ class YuantaClient:
         symbol: str,
         *,
         from_date: str = "2010-01-01",
-        foreign_from_date: str = "2025-01-01",
+        foreign_from_date: str = "2010-01-01",
         to_date: str | None = None,
         icb: str = "",
         exchange: str = "",
@@ -1105,10 +1116,9 @@ class YuantaClient:
     ) -> pd.DataFrame:
         """Paginate `/api/v3/vietstock/financial_statement/report` across all quarters since `start_year`.
 
-        Starts from `(end_year, Q4)` and advances `page_index = 1..max_pages` until `start_year`
-        is reached or no unseen periods appear. If an API deployment only returns 1 static window
-        per `(year_period, term_code)` regardless of `page_index`, automatically falls back to
-        stepping `year_period` down to `start_year` so `Q1/2010`–present is always complete.
+        Starts from `(end_year, Q4)` and tries page-based pagination. If page_index
+        repeats a window, walks quarter anchors backwards to the requested floor.
+        Endpoint availability and historical completeness remain unverified.
         """
         target_end_year = end_year or datetime.now(UTC).year
         anchor_term = "Q4" if report_term_type == 2 else "FY"
@@ -1154,32 +1164,44 @@ class YuantaClient:
                 break
             page_index += 1
 
-        # Fallback if server ignored `page_index` on page 2 while older years remain unfetched.
+        # Some deployments ignore page_index and return a fixed window ending
+        # at the requested quarter. Step to the quarter BEFORE the oldest
+        # observed period, not the previous year (which skips quarters).
         if seen_periods and not stepped_by_page:
-            earliest_yr = min(yr for yr, _ in seen_periods)
-            cursor_yr = earliest_yr - 1
-            while cursor_yr >= start_year:
+            quarterly = report_term_type == 2
+            valid = [(year, int(term[1])) for year, term in seen_periods
+                     if re.fullmatch(r"Q[1-4]", term)] if quarterly else []
+            if quarterly and not valid:
+                raise ValueError("Financial report has no recognizable quarterly anchor")
+            if quarterly:
+                year, quarter = min(valid)
+                cursor = year * 4 + quarter - 2  # zero-based previous quarter
+                floor = start_year * 4
+            else:
+                cursor, floor = min(year for year, _ in seen_periods) - 1, start_year
+            while cursor >= floor:
+                cursor_year, cursor_term = ((cursor // 4, f"Q{cursor % 4 + 1}")
+                                            if quarterly else (cursor, "FY"))
                 params = {
-                    "lang": "vi",
-                    "page_index": 1,
-                    "page_size": page_size,
-                    "report_term_type": report_term_type,
-                    "report_type": report_type,
-                    "stock_code": symbol,
-                    "term_code": anchor_term,
-                    "unit": unit,
-                    "year_period": cursor_yr,
+                    "lang": "vi", "page_index": 1, "page_size": page_size,
+                    "report_term_type": report_term_type, "report_type": report_type,
+                    "stock_code": symbol, "term_code": cursor_term,
+                    "unit": unit, "year_period": cursor_year,
                 }
-                payload = self.get_json("/api/v3/vietstock/financial_statement/report", params=params, symbol=symbol)
-                periods = _ingest(payload)
+                periods = _ingest(self.get_json(
+                    "/api/v3/vietstock/financial_statement/report", params=params, symbol=symbol))
                 if not periods:
-                    cursor_yr -= 1
+                    cursor -= 1
                     continue
-                new_p = [p for p in periods if p not in seen_periods]
+                if quarterly:
+                    anchors = [year * 4 + int(term[1]) - 1 for year, term in periods
+                               if re.fullmatch(r"Q[1-4]", term)]
+                else:
+                    anchors = [year for year, term in periods if term == "FY"]
+                if not anchors or min(anchors) > cursor:
+                    raise ValueError("Financial report did not respect requested anchor")
                 seen_periods.update(periods)
-                if not new_p:
-                    break
-                cursor_yr = min(yr for yr, _ in periods) - 1
+                cursor = min(anchors) - 1
 
         cols = [
             "symbol", "report_type", "period", "year", "term_code", "quarter",

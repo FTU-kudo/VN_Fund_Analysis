@@ -60,6 +60,8 @@ jobs:
     timeout-minutes: 330
     permissions:
       contents: read
+    outputs:
+      publishable: ${{ steps.publish_scope.outputs.publishable }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,6 +78,7 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Restore cached Yuanta checkpoints and static bundles
+        id: restore_lake
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -86,6 +89,16 @@ jobs:
             yuanta-lake-v2-
             yuanta-lake-v1-44958957409
 
+      - name: Validate restored Yuanta baseline
+        if: steps.restore_lake.outputs.cache-matched-key != ''
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.scan_yuanta_universe import validate_cached_baseline
+          count = validate_cached_baseline(Path("data/yuanta/checkpoints"), Path("dashboard/data/yuanta"))
+          print(f"Validated cached baseline files for {count} symbols; contents and freshness are not certified.")
+          PY
+
       - name: Run Yuanta 3-exchange scanner (Pages 1-5 + Parquet + .json.gz)
         env:
           INPUT_EXCHANGES: ${{ inputs.exchanges || 'HOSE,HNX,UPCOM' }}
@@ -95,6 +108,7 @@ jobs:
           INPUT_FROM_YEAR: ${{ inputs.from_year || '2010' }}
           INPUT_INCREMENTAL: ${{ inputs.incremental }}
           INPUT_NO_INTRADAY: ${{ inputs.no_intraday }}
+          BASELINE_KEY: ${{ steps.restore_lake.outputs.cache-matched-key }}
         run: |
           python - <<'PY'
           import os
@@ -133,7 +147,11 @@ jobs:
           # Schedule runs default to incremental refresh when checkpoints exist.
           inc = os.environ.get("INPUT_INCREMENTAL", "").lower()
           if inc in ("true", "1", ""):
+              if not os.environ.get("BASELINE_KEY"):
+                  raise SystemExit("Incremental refresh requires a restored checkpoint cache; refusing to start.")
               cmd.append("--incremental")
+          else:
+              cmd.append("--no-resume")
           if os.environ.get("INPUT_NO_INTRADAY", "").lower() in ("true", "1"):
               cmd.append("--no-intraday")
 
@@ -141,9 +159,33 @@ jobs:
           raise SystemExit(subprocess.call(cmd))
           PY
 
+      - name: Check publication scope
+        id: publish_scope
+        env:
+          INPUT_EXCHANGES: ${{ inputs.exchanges || 'HOSE,HNX,UPCOM' }}
+          INPUT_TICKERS: ${{ inputs.tickers || '' }}
+          INPUT_LIMIT: ${{ inputs.limit || '0' }}
+          INPUT_FROM_YEAR: ${{ inputs.from_year || '2010' }}
+          INPUT_NO_INTRADAY: ${{ inputs.no_intraday }}
+          BASELINE_KEY: ${{ steps.restore_lake.outputs.cache-matched-key }}
+        run: |
+          python - <<'PY'
+          import os
+          from scripts.scan_yuanta_universe import is_publishable_scope
+          complete = is_publishable_scope(
+              exchanges=os.environ["INPUT_EXCHANGES"], tickers=os.environ["INPUT_TICKERS"],
+              limit=os.environ["INPUT_LIMIT"], from_year=os.environ["INPUT_FROM_YEAR"],
+              no_intraday=os.environ["INPUT_NO_INTRADAY"], baseline_key=os.environ["BASELINE_KEY"],
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"publishable={'true' if complete else 'false'}\n")
+          if not complete:
+              print("Partial scope: artifacts only; shared cache and Pages will not be published.")
+          PY
+
       # Never make outputs from a failed job the latest restorable cache.
       - name: Save updated Yuanta checkpoints and static bundles to Actions cache
-        if: success()
+        if: success() && steps.publish_scope.outputs.publishable == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -164,17 +206,17 @@ jobs:
             data/yuanta/source_runs_yuanta.csv
 
       - name: Export Fmarket static datasets and stage Pages artifact
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.deploy_pages == true)
+        if: success() && steps.publish_scope.outputs.publishable == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.deploy_pages == true)
         run: python scripts/export_dashboard.py
 
       - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.deploy_pages == true)
+        if: success() && steps.publish_scope.outputs.publishable == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.deploy_pages == true)
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dashboard
 
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.deploy_pages == true)
+    if: needs.scan.outputs.publishable == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.deploy_pages == true)
     needs: scan
     runs-on: ubuntu-latest
     permissions:
