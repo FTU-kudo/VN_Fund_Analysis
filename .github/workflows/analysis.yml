@@ -1,0 +1,54 @@
+# .github/workflows/analysis.yml
+# Chạy lớp phân tích offline sau mỗi lần thu thập; chỉ xuất artifact, KHÔNG commit (không ảnh hưởng data budget).
+name: Fund analytics report
+
+on:
+  workflow_run:
+    workflows: ["Daily fund holdings check (all funds)", "Refresh fund data now"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      rf:
+        description: "Lãi suất phi rủi ro năm, thập phân (vd 0.045). Để 0 = chưa đặt"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fund-analytics
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Analytics unit tests
+        run: python -m pytest tests/test_analytics.py -q
+
+      - name: Run analysis
+        env:
+          RF: ${{ inputs.rf || '0' }}
+        run: python scripts/run_analysis.py --rf "$RF" --out reports/analysis
+
+      - name: Upload report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fund-analytics-report
+          path: reports/analysis/
+          retention-days: 30
