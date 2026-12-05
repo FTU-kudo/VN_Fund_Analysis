@@ -1151,3 +1151,200 @@ observed_date;fund;industry;pct;content_hash
 2026-11-20;VNDAF;Thiết bị điện;0.0097;be9bbe02a008
 2026-11-20;VNDAF;Chứng khoán;0.0087;be9bbe02a008
 2026-11-20;VNDAF;Công nghệ và thông tin;0.0072;be9bbe02a008
+2026-12-05;BMFF;Ngân hàng;0.4332;a1f0ebe63d8f
+2026-12-05;BMFF;Chứng khoán;0.0914;a1f0ebe63d8f
+2026-12-05;BMFF;Bất động sản;0.0828;a1f0ebe63d8f
+2026-12-05;BMFF;Vật liệu xây dựng;0.0389;a1f0ebe63d8f
+2026-12-05;BMFF;Thực phẩm - Đồ uống;0.0345;a1f0ebe63d8f
+2026-12-05;BMFF;Sản xuất Nhựa - Hóa chất;0.0266;a1f0ebe63d8f
+2026-12-05;BMFF;Vận tải - Kho bãi;0.0214;a1f0ebe63d8f
+2026-12-05;BMFF;Sản xuất Thiết bị, máy móc;0.0196;a1f0ebe63d8f
+2026-12-05;BMFF;Thiết bị điện;0.0187;a1f0ebe63d8f
+2026-12-05;BMFF;Nông - Lâm - Ngư;0.0099;a1f0ebe63d8f
+2026-12-05;BMFF;Bán lẻ;0.0048;a1f0ebe63d8f
+2026-12-05;BMFF;Tiện ích;0.0006;a1f0ebe63d8f
+2026-12-05;DCAF;Ngân hàng;0.2651;978d3443080c
+2026-12-05;DCAF;Thực phẩm - Đồ uống;0.1033;978d3443080c
+2026-12-05;DCAF;Sản xuất Nhựa - Hóa chất;0.0735;978d3443080c
+2026-12-05;DCAF;Vận tải - Kho bãi;0.065;978d3443080c
+2026-12-05;DCAF;Tiện ích;0.0641;978d3443080c
+2026-12-05;DCAF;Bán lẻ;0.0531;978d3443080c
+2026-12-05;DCAF;Khai khoáng;0.0414;978d3443080c
+2026-12-05;DCAF;Chứng khoán;0.0406;978d3443080c
+2026-12-05;DCAF;Vật liệu xây dựng;0.0312;978d3443080c
+2026-12-05;DCAF;Sản xuất;0.029;978d3443080c
+2026-12-05;DCAF;Xây dựng;0.0102;978d3443080c
+2026-12-05;DCAF;Bảo hiểm;0.0094;978d3443080c
+2026-12-05;DCAF;Dịch vụ lưu trú, ăn uống, giải trí;0.0059;978d3443080c
+2026-12-05;DCAF;Bất động sản;0.0043;978d3443080c
+2026-12-05;DCAF;Công nghệ và thông tin;0.0004;978d3443080c
+2026-12-05;DCBA;Bất động sản;0.1683;c560d4070590
+2026-12-05;DCBA;Ngân hàng;0.1557;c560d4070590
+2026-12-05;DCBA;Bán lẻ;0.0499;c560d4070590
+2026-12-05;DCBA;Thực phẩm - Đồ uống;0.0311;c560d4070590
+2026-12-05;DCBA;Tiện ích;0.0227;c560d4070590
+2026-12-05;DCBA;Vật liệu xây dựng;0.0178;c560d4070590
+2026-12-05;DCBA;Vận tải - Kho bãi;0.0123;c560d4070590
+2026-12-05;DCBA;Dịch vụ lưu trú, ăn uống, giải trí;0.012;c560d4070590
+2026-12-05;DCBA;Chứng khoán;0.0118;c560d4070590
+2026-12-05;DCBA;Xây dựng;0.0109;c560d4070590
+2026-12-05;PHVSF;Ngân hàng;0.3228;4dbd19c8f81b
+2026-12-05;PHVSF;Thực phẩm - Đồ uống;0.1223;4dbd19c8f81b
+2026-12-05;PHVSF;Vật liệu xây dựng;0.0632;4dbd19c8f81b
+2026-12-05;PHVSF;Bất động sản;0.0623;4dbd19c8f81b
+2026-12-05;PHVSF;Vận tải - Kho bãi;0.0558;4dbd19c8f81b
+2026-12-05;PHVSF;Bán lẻ;0.0474;4dbd19c8f81b
+2026-12-05;PHVSF;Tiện ích;0.0467;4dbd19c8f81b
+2026-12-05;PHVSF;Thiết bị điện;0.0239;4dbd19c8f81b
+2026-12-05;PHVSF;Khai khoáng;0.0202;4dbd19c8f81b
+2026-12-05;PHVSF;Xây dựng;0.0202;4dbd19c8f81b
+2026-12-05;PHVSF;Bảo hiểm;0.0159;4dbd19c8f81b
+2026-12-05;PHVSF;Sản xuất Phụ trợ;0.0156;4dbd19c8f81b
+2026-12-05;PHVSF;Sản xuất;0.0138;4dbd19c8f81b
+2026-12-05;PHVSF;Chứng khoán;0.0128;4dbd19c8f81b
+2026-12-05;RVPF24;Ngân hàng;0.2626;30cea72a3580
+2026-12-05;RVPF24;Bất động sản;0.1292;30cea72a3580
+2026-12-05;RVPF24;Vật liệu xây dựng;0.108;30cea72a3580
+2026-12-05;RVPF24;Thực phẩm - Đồ uống;0.0727;30cea72a3580
+2026-12-05;RVPF24;Bán lẻ;0.0586;30cea72a3580
+2026-12-05;RVPF24;Công nghệ và thông tin;0.0562;30cea72a3580
+2026-12-05;RVPF24;Sản xuất Nhựa - Hóa chất;0.0249;30cea72a3580
+2026-12-05;RVPF24;Thiết bị điện;0.0246;30cea72a3580
+2026-12-05;RVPF24;Chứng khoán;0.0231;30cea72a3580
+2026-12-05;RVPF24;Tiện ích;0.0211;30cea72a3580
+2026-12-05;RVPF24;Vận tải - Kho bãi;0.0186;30cea72a3580
+2026-12-05;RVPF24;Bán buôn;0.0103;30cea72a3580
+2026-12-05;RVPF24;Chế biến thủy sản;0.0079;30cea72a3580
+2026-12-05;RVPF24;Khai khoáng;0.0055;30cea72a3580
+2026-12-05;TBLF;Sản xuất Phụ trợ;0.0699;64ffff0941c9
+2026-12-05;TBLF;Chế biến thủy sản;0.0447;64ffff0941c9
+2026-12-05;TBLF;Bán lẻ;0.0442;64ffff0941c9
+2026-12-05;TBLF;Sản xuất Nhựa - Hóa chất;0.0421;64ffff0941c9
+2026-12-05;TBLF;Tiện ích;0.0416;64ffff0941c9
+2026-12-05;TBLF;Vận tải - Kho bãi;0.0309;64ffff0941c9
+2026-12-05;TBLF;Sản phẩm cao su;0.0225;64ffff0941c9
+2026-12-05;TBLF;Dịch vụ tư vấn, hỗ trợ;0.0209;64ffff0941c9
+2026-12-05;TBLF;Công nghệ và thông tin;0.0162;64ffff0941c9
+2026-12-05;TBLF;Vật liệu xây dựng;0.0032;64ffff0941c9
+2026-12-05;TBLF;Thực phẩm - Đồ uống;0.0002;64ffff0941c9
+2026-12-05;UVEEF;Ngân hàng;0.2823;53ae98c1ed21
+2026-12-05;UVEEF;Bất động sản;0.2707;53ae98c1ed21
+2026-12-05;UVEEF;Vận tải - Kho bãi;0.0584;53ae98c1ed21
+2026-12-05;UVEEF;Sản xuất Nhựa - Hóa chất;0.0511;53ae98c1ed21
+2026-12-05;UVEEF;Bán lẻ;0.0426;53ae98c1ed21
+2026-12-05;UVEEF;Thực phẩm - Đồ uống;0.0415;53ae98c1ed21
+2026-12-05;UVEEF;Vật liệu xây dựng;0.0376;53ae98c1ed21
+2026-12-05;UVEEF;Thiết bị điện;0.0241;53ae98c1ed21
+2026-12-05;UVEEF;Chứng khoán;0.0208;53ae98c1ed21
+2026-12-05;UVEEF;Khai khoáng;0.0161;53ae98c1ed21
+2026-12-05;UVEEF;Công nghệ và thông tin;0.0153;53ae98c1ed21
+2026-12-05;UVEEF;Tiện ích;0.0148;53ae98c1ed21
+2026-12-05;UVEEF;Bảo hiểm;0.0126;53ae98c1ed21
+2026-12-05;UVEEF;Chế biến thủy sản;0.0121;53ae98c1ed21
+2026-12-05;UVEEF;Sản xuất;0.0105;53ae98c1ed21
+2026-12-05;UVEEF;Bán buôn;0.0105;53ae98c1ed21
+2026-12-05;UVEEF;Xây dựng;0.0068;53ae98c1ed21
+2026-12-05;UVEEF;Sản xuất Phụ trợ;0.0019;53ae98c1ed21
+2026-12-05;VDEF;Ngân hàng;0.3097;65bb3d2c41e7
+2026-12-05;VDEF;Sản xuất Nhựa - Hóa chất;0.1051;65bb3d2c41e7
+2026-12-05;VDEF;Vận tải - Kho bãi;0.0998;65bb3d2c41e7
+2026-12-05;VDEF;Bảo hiểm;0.0757;65bb3d2c41e7
+2026-12-05;VDEF;Tiện ích;0.0661;65bb3d2c41e7
+2026-12-05;VDEF;Thực phẩm - Đồ uống;0.0531;65bb3d2c41e7
+2026-12-05;VDEF;Thiết bị điện;0.0528;65bb3d2c41e7
+2026-12-05;VDEF;Bất động sản;0.0504;65bb3d2c41e7
+2026-12-05;VDEF;Vật liệu xây dựng;0.0444;65bb3d2c41e7
+2026-12-05;VDEF;Bán lẻ;0.0427;65bb3d2c41e7
+2026-12-05;VDEF;Chế biến thủy sản;0.0289;65bb3d2c41e7
+2026-12-05;VDEF;Sản xuất Phụ trợ;0.0101;65bb3d2c41e7
+2026-12-05;VDEF;Khai khoáng;0.0072;65bb3d2c41e7
+2026-12-05;VEOF;Ngân hàng;0.2858;d12f354137b8
+2026-12-05;VEOF;Bán lẻ;0.1039;d12f354137b8
+2026-12-05;VEOF;Sản xuất Nhựa - Hóa chất;0.0883;d12f354137b8
+2026-12-05;VEOF;Bất động sản;0.075;d12f354137b8
+2026-12-05;VEOF;Vật liệu xây dựng;0.056;d12f354137b8
+2026-12-05;VEOF;Vận tải - Kho bãi;0.055;d12f354137b8
+2026-12-05;VEOF;Xây dựng;0.0534;d12f354137b8
+2026-12-05;VEOF;Tiện ích;0.0414;d12f354137b8
+2026-12-05;VEOF;Thiết bị điện;0.0365;d12f354137b8
+2026-12-05;VEOF;Khai khoáng;0.0299;d12f354137b8
+2026-12-05;VEOF;Chứng khoán;0.0289;d12f354137b8
+2026-12-05;VEOF;Bán buôn;0.0233;d12f354137b8
+2026-12-05;VEOF;Chế biến thủy sản;0.021;d12f354137b8
+2026-12-05;VEOF;Thực phẩm - Đồ uống;0.0196;d12f354137b8
+2026-12-05;VEOF;Sản xuất Hàng gia dụng;0.0099;d12f354137b8
+2026-12-05;VFMVF1;Ngân hàng;0.2884;5ac9a2487651
+2026-12-05;VFMVF1;Bất động sản;0.2029;5ac9a2487651
+2026-12-05;VFMVF1;Bán lẻ;0.0913;5ac9a2487651
+2026-12-05;VFMVF1;Vật liệu xây dựng;0.0462;5ac9a2487651
+2026-12-05;VFMVF1;Xây dựng;0.0381;5ac9a2487651
+2026-12-05;VFMVF1;Chứng khoán;0.0314;5ac9a2487651
+2026-12-05;VFMVF1;Thực phẩm - Đồ uống;0.0308;5ac9a2487651
+2026-12-05;VFMVF1;Vận tải - Kho bãi;0.0274;5ac9a2487651
+2026-12-05;VFMVF1;Tiện ích;0.0269;5ac9a2487651
+2026-12-05;VFMVF1;Sản xuất Phụ trợ;0.0146;5ac9a2487651
+2026-12-05;VFMVF1;Bán buôn;0.0106;5ac9a2487651
+2026-12-05;VFMVF1;Bảo hiểm;0.0103;5ac9a2487651
+2026-12-05;VFMVF1;Công nghệ và thông tin;0.0096;5ac9a2487651
+2026-12-05;VFMVF1;Khai khoáng;0.0075;5ac9a2487651
+2026-12-05;VFMVF1;Dịch vụ lưu trú, ăn uống, giải trí;0.0029;5ac9a2487651
+2026-12-05;VFMVF1;Sản xuất Hàng gia dụng;0.0028;5ac9a2487651
+2026-12-05;VFMVF1;Sản xuất Nhựa - Hóa chất;0.0026;5ac9a2487651
+2026-12-05;VFMVF1;Dịch vụ viễn thông;0.0021;5ac9a2487651
+2026-12-05;VFMVF1;Thiết bị điện;0.001;5ac9a2487651
+2026-12-05;VFMVF1;Sản xuất Thiết bị, máy móc;0.001;5ac9a2487651
+2026-12-05;VFMVF4;Ngân hàng;0.2655;47d302f1175d
+2026-12-05;VFMVF4;Bán lẻ;0.0761;47d302f1175d
+2026-12-05;VFMVF4;Thực phẩm - Đồ uống;0.0595;47d302f1175d
+2026-12-05;VFMVF4;Tiện ích;0.056;47d302f1175d
+2026-12-05;VFMVF4;Bất động sản;0.0504;47d302f1175d
+2026-12-05;VFMVF4;Vật liệu xây dựng;0.0345;47d302f1175d
+2026-12-05;VFMVF4;Sản xuất Nhựa - Hóa chất;0.0344;47d302f1175d
+2026-12-05;VFMVF4;Vận tải - Kho bãi;0.033;47d302f1175d
+2026-12-05;VFMVF4;Sản xuất Phụ trợ;0.0326;47d302f1175d
+2026-12-05;VFMVF4;Sản xuất Hàng gia dụng;0.0216;47d302f1175d
+2026-12-05;VFMVF4;Chứng khoán;0.0206;47d302f1175d
+2026-12-05;VFMVF4;Thiết bị điện;0.0131;47d302f1175d
+2026-12-05;VFMVF4;Xây dựng;0.008;47d302f1175d
+2026-12-05;VFMVF4;Sản xuất Thiết bị, máy móc;0.0047;47d302f1175d
+2026-12-05;VFMVF4;Bảo hiểm;0.0043;47d302f1175d
+2026-12-05;VFMVF4;Bán buôn;0.0041;47d302f1175d
+2026-12-05;VIBF;Thực phẩm - Đồ uống;0.2186;bdef51bf70f2
+2026-12-05;VIBF;Bất động sản;0.1727;bdef51bf70f2
+2026-12-05;VIBF;Ngân hàng;0.1559;bdef51bf70f2
+2026-12-05;VIBF;Chứng khoán;0.0603;bdef51bf70f2
+2026-12-05;VIBF;Sản xuất Nhựa - Hóa chất;0.0444;bdef51bf70f2
+2026-12-05;VIBF;Vật liệu xây dựng;0.0388;bdef51bf70f2
+2026-12-05;VIBF;Bán buôn;0.0387;bdef51bf70f2
+2026-12-05;VIBF;Sản xuất Phụ trợ;0.0386;bdef51bf70f2
+2026-12-05;VIBF;Bán lẻ;0.0291;bdef51bf70f2
+2026-12-05;VIBF;Chế biến thủy sản;0.0183;bdef51bf70f2
+2026-12-05;VIBF;Thiết bị điện;0.0174;bdef51bf70f2
+2026-12-05;VIBF;Khai khoáng;0.0111;bdef51bf70f2
+2026-12-05;VIBF;Sản xuất Hàng gia dụng;0.0064;bdef51bf70f2
+2026-12-05;VIBF;Tiện ích;0.0017;bdef51bf70f2
+2026-12-05;VIBF;Vận tải - Kho bãi;0.0004;bdef51bf70f2
+2026-12-05;VLGF;Ngân hàng;0.3299;ded4a0ac79ab
+2026-12-05;VLGF;Bán lẻ;0.1712;ded4a0ac79ab
+2026-12-05;VLGF;Thực phẩm - Đồ uống;0.0812;ded4a0ac79ab
+2026-12-05;VLGF;Tiện ích;0.0487;ded4a0ac79ab
+2026-12-05;VLGF;Bán buôn;0.0391;ded4a0ac79ab
+2026-12-05;VLGF;Bất động sản;0.0388;ded4a0ac79ab
+2026-12-05;VLGF;Khai khoáng;0.0363;ded4a0ac79ab
+2026-12-05;VLGF;Vật liệu xây dựng;0.0307;ded4a0ac79ab
+2026-12-05;VLGF;Vận tải - Kho bãi;0.0278;ded4a0ac79ab
+2026-12-05;VLGF;Chứng khoán;0.0257;ded4a0ac79ab
+2026-12-05;VMPF;Ngân hàng;0.3317;a21c1d7a0f14
+2026-12-05;VMPF;Bất động sản;0.0943;a21c1d7a0f14
+2026-12-05;VMPF;Vật liệu xây dựng;0.0874;a21c1d7a0f14
+2026-12-05;VMPF;Bán lẻ;0.0843;a21c1d7a0f14
+2026-12-05;VMPF;Thực phẩm - Đồ uống;0.0752;a21c1d7a0f14
+2026-12-05;VMPF;Sản xuất Nhựa - Hóa chất;0.054;a21c1d7a0f14
+2026-12-05;VMPF;Chứng khoán;0.0474;a21c1d7a0f14
+2026-12-05;VMPF;Thiết bị điện;0.0324;a21c1d7a0f14
+2026-12-05;VMPF;Xây dựng;0.0249;a21c1d7a0f14
+2026-12-05;VMPF;Khai khoáng;0.024;a21c1d7a0f14
+2026-12-05;VMPF;Bán buôn;0.0237;a21c1d7a0f14
+2026-12-05;VMPF;Bảo hiểm;0.0196;a21c1d7a0f14
+2026-12-05;VMPF;Tiện ích;0.017;a21c1d7a0f14
+2026-12-05;VMPF;Vận tải - Kho bãi;0.0101;a21c1d7a0f14
