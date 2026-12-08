@@ -24,3 +24,4 @@ observed_date;fund;ticker;weight;rank;volume;price_k;asset_value;industry;update
 2026-12-05;VBIF;BID;0.0001;1;106.0;29.9;3540400.0;Ngân hàng;2026-11-12;1a34e44e9e8b-8c31e26567de0226
 2026-12-05;VBIF;VPB;0.0001;2;126.0;20.35;2891700.0;Ngân hàng;2026-11-12;1a34e44e9e8b-8c31e26567de0226
 2026-12-07;VBIF;BID;0.0001;1;106.0;29.35;3201200.0;Ngân hàng;2026-12-07;fba6b1a56cde-6ac332cc04627f40
+2026-12-08;VBIF;BID;0.0001;1;106.0;24.5;3201200.0;Ngân hàng;2026-12-07;fba6b1a56cde-0c7da4c485a689ce
