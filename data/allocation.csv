@@ -462,3 +462,9 @@ observed_date;fund;asset_code;asset_name;pct;report_date;content_hash
 2026-12-08;VESAF;CASH;Tiền và tương đương tiền;0.1069;2026-11-01;ab985264d8ac
 2026-12-08;VFF;BOND;Trái phiếu;0.8136;2026-11-01;2320e28576d1
 2026-12-08;VFF;CASH;Tiền và tương đương tiền;0.1864;2026-11-01;2320e28576d1
+2026-12-09;MAGEF;STOCK;Cổ phiếu;0.9254;2026-11-01;4ca5fc498b1f
+2026-12-09;MAGEF;CASH;Tiền và tương đương tiền;0.0746;2026-11-01;4ca5fc498b1f
+2026-12-09;VNDBF;BOND;Trái phiếu;0.5988;2026-11-01;ce748a312be5
+2026-12-09;VNDBF;CASH;Tiền và tương đương tiền;0.4012;2026-11-01;ce748a312be5
+2026-12-09;VNDCF;CASH;Tiền và tương đương tiền;0.5672;2026-11-01;06ff9a0bb534
+2026-12-09;VNDCF;BOND;Trái phiếu;0.4328;2026-11-01;06ff9a0bb534
