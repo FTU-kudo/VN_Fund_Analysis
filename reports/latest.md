@@ -1,16 +1,34 @@
-# Thay đổi danh mục quỹ mở — 2026-12-14
+# Thay đổi danh mục quỹ mở — 2026-12-16
 
 - Quỹ kiểm tra đầy đủ: **73/73** (lỗi: 0; ghi một phần: 0)
-- Quỹ có vị thế Top-N thay đổi: **0** | Ghi mốc lần đầu: 0
-- Cập nhật trường công bố không đổi vị thế: cổ phiếu 46, trái phiếu 0; không suy ra giao dịch.
+- Quỹ có vị thế Top-N thay đổi: **1** | Ghi mốc lần đầu: 0
+- Cập nhật trường công bố không đổi vị thế: cổ phiếu 45, trái phiếu 0; không suy ra giao dịch.
 - Cảnh báo chất lượng dữ liệu: **1** quỹ cổ phiếu/cân bằng trả về danh mục rỗng; không suy ra là không nắm giữ.
 - Lịch sử NAV: 14 phản hồi rỗng; 0 dòng mới/điều chỉnh. Ngày nguồn mới nhất trong các dòng nhận: 2025-10-31; thành công không bảo đảm nguồn mới.
 - Validation: **293** report; 0 lỗi cứng; 601 cảnh báo; 0 dataset phụ bị từ chối.
-- Provenance: **1940** observation rows appended; observed/published times không biết được giữ trống, không suy ra từ kỳ hiệu lực.
+- Provenance: **1938** observation rows appended; observed/published times không biết được giữ trống, không suy ra từ kỳ hiệu lực.
 - Source trace: **147** request events appended; trạng thái này không xác nhận điều khoản sử dụng hoặc độ đầy đủ của nguồn.
 - Bảng bổ sung trả rỗng (allocation: 3, industry: 28); snapshot cũ được giữ lại, không xem là dữ liệu hiện tại hoặc tỷ trọng 0.
 
-Không có thay đổi vượt ngưỡng trong lần chạy này.
+## Thay đổi chưa xác nhận / thiếu giá trị ước tính
+
+| Mã | Tăng vị thế* | Giảm vị thế* | Chưa xác nhận | Vào top 10 | Rời top 10 | Ròng ước tính (tỷ đồng) |
+|---|---:|---:|---:|---:|---:|---:|
+| FPT | 0 | 0 | 1 | 0 | 0 | — |
+| STB | 0 | 0 | 1 | 0 | 0 | — |
+
+## Watchlist (FPT, HPG, MBB)
+
+- **FPT** | TVPF (NTP AM): Tỷ trọng đổi — chưa suy ra giao dịch | tỷ trọng 5.20% → 4.40% | cờ: `WEIGHT_ONLY_UNCONFIRMED`
+
+## Chi tiết theo quỹ
+
+### TVPF (NTP AM)
+
+| Mã | Hành động | Cờ / căn cứ | Tỷ trọng | Khối lượng | Giá trị ước tính (tỷ) |
+|---|---|---|---|---|---|
+| FPT | Tỷ trọng đổi — chưa suy ra giao dịch | weight / WEIGHT_ONLY_UNCONFIRMED | 5.20% → 4.40% |  | — |
+| STB | Tỷ trọng đổi — chưa suy ra giao dịch | weight / WEIGHT_ONLY_UNCONFIRMED | 4.80% → 5.60% |  | — |
 
 ## Lưu ý
 
