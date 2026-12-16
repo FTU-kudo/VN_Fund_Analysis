@@ -470,3 +470,5 @@ observed_date;fund;asset_code;asset_name;pct;report_date;content_hash
 2026-12-09;VNDCF;BOND;Trái phiếu;0.4328;2026-11-01;06ff9a0bb534
 2026-12-16;TVPF;STOCK;Cổ phiếu;0.7968;2026-11-01;7f847c0127b2
 2026-12-16;TVPF;CASH;Tiền và tương đương tiền;0.2032;2026-11-01;7f847c0127b2
+2026-12-16;VNDAF;STOCK;Cổ phiếu;0.5007;2026-11-01;c6df4fe1de78
+2026-12-16;VNDAF;CASH;Tiền và tương đương tiền;0.4993;2026-11-01;c6df4fe1de78
