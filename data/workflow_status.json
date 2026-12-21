@@ -2,7 +2,7 @@
   "budget_status": "warn",
   "collector_exit_code": 0,
   "conclusion": "success",
-  "recorded_at": "2026-12-20T06:58:21Z",
+  "recorded_at": "2026-12-21T07:45:15Z",
   "schema_version": "1.0.0",
   "status_scope": "collector_budget",
   "status_source": "workflow_step",
