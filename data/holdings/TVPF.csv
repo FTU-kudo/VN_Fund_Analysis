@@ -259,3 +259,13 @@ observed_date;fund;ticker;weight;rank;volume;price_k;asset_value;industry;update
 2026-12-24;TVPF;MSN;0.044;8;;61.0;;Thực phẩm - Đồ uống;2026-12-15;e3e9fd63a77b-eb6ab00e0c697d5a
 2026-12-24;TVPF;MWG;0.042;9;;64.1;;Bán lẻ;2026-12-15;e3e9fd63a77b-eb6ab00e0c697d5a
 2026-12-24;TVPF;GMD;0.041;10;;46.3;;Vận tải - Kho bãi;2026-12-15;e3e9fd63a77b-eb6ab00e0c697d5a
+2026-12-25;TVPF;MBB;0.122;1;;17.25;;Ngân hàng;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;HCM;0.076;2;;21.95;;Chứng khoán;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;STB;0.056;3;;68.0;;Ngân hàng;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;TCB;0.048;4;;18.3;;Ngân hàng;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;CTD;0.048;5;;67.5;;Xây dựng;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;FPT;0.044;6;;47.1;;Công nghệ và thông tin;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;HPG;0.044;7;;18.35;;Vật liệu xây dựng;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;MSN;0.044;8;;61.1;;Thực phẩm - Đồ uống;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;MWG;0.042;9;;65.0;;Bán lẻ;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
+2026-12-25;TVPF;GMD;0.041;10;;46.5;;Vận tải - Kho bãi;2026-12-15;e3e9fd63a77b-c4bb76de2bfa9016
