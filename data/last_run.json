@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "n_total": 73,
   "n_ok": 73,
   "n_failed": 0,
@@ -7,7 +7,7 @@
   "n_changed": 0,
   "n_baseline": 0,
   "n_empty_holdings": 1,
-  "n_holdings_refreshed": 45,
+  "n_holdings_refreshed": 2,
   "n_bond_changed": 0,
   "n_bond_refreshed": 0,
   "n_nav_funds": 73,
