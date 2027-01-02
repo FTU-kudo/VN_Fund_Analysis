@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "n_total": 73,
   "n_ok": 73,
   "n_failed": 0,
@@ -15,15 +15,15 @@
   "n_nav_history_empty": 0,
   "n_nav_history_future_skipped": 0,
   "n_nav_history_no_in_range": 0,
-  "n_nav_history_out_of_range_rows": 47062,
-  "n_nav_history_rows_accepted": 14430,
+  "n_nav_history_out_of_range_rows": 61419,
+  "n_nav_history_rows_accepted": 73,
   "nav_history_max_effective_date": "2026-12-01",
   "n_nav_invalid": 0,
   "n_quality_rejected": 0,
   "n_quality_errors": 0,
   "n_quality_warnings": 601,
   "n_quality_reports": 293,
-  "n_provenance_observations": 2010,
+  "n_provenance_observations": 2007,
   "n_provenance_write_failed": 0,
   "failed": [],
   "by_class": {
@@ -35,6 +35,6 @@
     "industry": 28,
     "allocation": 3
   },
-  "nav_rows_new": 14371,
+  "nav_rows_new": 0,
   "n_source_events": 147
 }
